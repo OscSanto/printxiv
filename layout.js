@@ -6,9 +6,9 @@
 // original content), so text stays vector and selectable, fonts are not copied,
 // and link annotations move with the text.
 //
-// pdfjsLib and PDFLib are passed in so this file runs in the browser and in Node tests.
+// pdfjsLib and PDFLib are passed in so this file runs in the browser and in Node.
 
-import { convertToBlackAndWhite, hexToRgb } from "./bw.js";
+import { convertToBlackAndWhite, hexToRgb, hueOf, lightness, dist } from "./bw.js";
 
 export const PAPER = { letter: [612, 792], a4: [595.28, 841.89] };
 
@@ -16,7 +16,7 @@ export const DEFAULTS = {
   paper: "a4",         // "a4" | "letter"
   notesWidth: 0.3,     // notes column width, as a fraction of the sheet width
   notesStyle: "blank", // "blank" | "lined" | "dots"
-  bw: false,           // black-and-white mode (needs scan.colorWords from scanColorWords for the key words)
+  bw: false,           // black-and-white mode; the color key also needs scan.colorWords (bw.js scanColorWords)
 };
 
 const PAGE_MARGIN = 22; // white edge printers need, in points
@@ -166,13 +166,13 @@ export async function layoutForPrint(bytes, scan, PDFLib, opts = {}) {
     (PH - 2 * PAGE_MARGIN) / (H + maxBand));
 
   const stream = str => ctx.register(ctx.stream(str));
-  const report = { pages: pages.length, moved: [], skipped: [], scale: s };
 
   for (let i = 0; i < pages.length; i++) {
     const page = pages[i];
     const { view, margin: m } = scan.pages[i];
     const [, vy0, , vy1] = view;
-    if (page.getRotation().angle % 360 !== 0) { report.skipped.push(i + 1); continue; }
+    // shortcut: rotated (landscape) pages print unchanged; handle them when a paper with one is reported
+    if (page.getRotation().angle % 360 !== 0) continue;
 
     // Body: old (cropL, vy1) goes to the top-left corner of the printable area.
     const ex = PAGE_MARGIN - s * cropL, ey = PH - PAGE_MARGIN - s * vy1;
@@ -196,7 +196,6 @@ export async function layoutForPrint(bytes, scan, PDFLib, opts = {}) {
         ? [0, -s, s, 0, x0 - s * m.bottom, top + s * m.left]
         : [0, s, -s, 0, x0 + sh + s * m.bottom, top - sw - s * m.left];
       parts.push(stream(`q ${f(x0)} ${f(top - sw)} ${f(sh)} ${f(sw)} re W n ${mat.map(f).join(" ")} cm\n`), ...old, stream("\nQ\n"));
-      report.moved.push(i + 1);
     }
 
     page.node.set(N("Contents"), ctx.obj(parts));
@@ -228,20 +227,11 @@ export async function layoutForPrint(bytes, scan, PDFLib, opts = {}) {
     drawNotes(page, notesX, notesBottom, notesW2, PH - PAGE_MARGIN, o.notesStyle, PDFLib);
   }
   if (o.title) doc.setTitle(o.title, { showInWindowTitleBar: true });
-  return { bytes: await doc.save(), report };
+  return { bytes: await doc.save(), scale: s };
 }
 
 // ---------- black-and-white color key ----------
 
-// Key rows for page i: chart colors whose words appear on this page in color.
-// Authors often color a word in a slightly different shade than its line, so a word
-// is matched to the chart color on the same page with the closest hue.
-function hueOf([r, g, b]) {
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
-  if (!d) return 0;
-  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return h * 60;
-}
 const hueGap = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
 
 // Text colors used on many pages are link or citation colors, not chart colors.
@@ -260,6 +250,9 @@ const LINKISH = /(https?:\/\/|www\.|@[\w-]+\.|\.(com|org|io|edu|net)\b)/i;
 // "2 2 . 8 ×" (each glyph placed on its own) becomes "22.8×"
 const unspace = t => (/^(\S ){2,}\S$/.test(t) ? t.replace(/ /g, "") : t);
 
+// Key rows for page i: chart colors whose words appear on this page in color.
+// Authors often color a word in a slightly different shade than its line, so a word
+// is matched to the chart color on the same page with the closest hue.
 function keyEntries(bw, i, colorWords) {
   const onPage = bw.perPage[i];
   const words = new Map();
@@ -273,9 +266,8 @@ function keyEntries(bw, i, colorWords) {
       let best = Infinity;
       for (const c of onPage) {
         const gap = hueGap(hueOf(rgb), hueOf(c.rgb));
-        const lightGap = Math.abs((Math.max(...rgb) + Math.min(...rgb)) - (Math.max(...c.rgb) + Math.min(...c.rgb))) / 2;
-        if (gap > 25 || lightGap > 0.35) continue;
-        const score = gap / 25 + Math.hypot(rgb[0] - c.rgb[0], rgb[1] - c.rgb[1], rgb[2] - c.rgb[2]);
+        if (gap > 25 || Math.abs(lightness(rgb) - lightness(c.rgb)) > 0.35) continue;
+        const score = gap / 25 + dist(rgb, c.rgb);
         if (score < best) { best = score; g = c; }
       }
     }
@@ -316,9 +308,8 @@ function drawKey(page, x, y0, w, maxH, entries, bw, fonts, PDFLib) {
   const rows = [];
   let total = 14;
   for (const { g, words } of entries) {
-    const head = safe(g.name) + (words.length ? ": " : "");
-    const body = safe(words.join("; "));
-    const lines = wrap(head + body, fonts.regular, size, textW, 3);
+    const head = safe(g.name) + ": ";
+    const lines = wrap(head + safe(words.join("; ")), fonts.regular, size, textW, 3);
     const h = Math.max(11, lines.length * lead + 3);
     if (total + h > maxH) break;
     rows.push({ g, head, lines, h });
@@ -366,8 +357,8 @@ function drawKey(page, x, y0, w, maxH, entries, bw, fonts, PDFLib) {
 }
 
 // Printed on every page that black-and-white mode changed. Returns the y of its top edge.
-export const ALTERED_HEADING = "ALTERED COPY, NOT THE ORIGINAL";
-export const ALTERED_NOTICE = "Colors on this page were automatically replaced with patterns, grays and black "
+const ALTERED_HEADING = "ALTERED COPY, NOT THE ORIGINAL";
+const ALTERED_NOTICE = "Colors on this page were automatically replaced with patterns, grays and black "
   + "text for black-and-white printing, and may be wrong. Provided \u201Cas is\u201D, without warranty of any kind. "
   + "Check every chart, legend and colored word against the original";
 

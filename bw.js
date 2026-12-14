@@ -9,14 +9,14 @@
 // Pictures (raster images) and gradients are left to the printer's own grayscale.
 
 export const STYLES = [
-  { dash: null,                  gray: 0,    hatch: "diag",    bg: 1,    label: "solid" },
-  { dash: [5, 2.5],              gray: 0.35, hatch: "back",    bg: 0.86, label: "dashed" },
-  { dash: [1.2, 1.8],            gray: 0,    hatch: "cross",   bg: 1,    label: "dotted" },
-  { dash: [6, 2, 1.2, 2],        gray: 0.35, hatch: "dots",    bg: 1,    label: "dash-dot" },
-  { dash: [9, 3],                gray: 0,    hatch: "horiz",   bg: 0.86, label: "long dash" },
-  { dash: null,                  gray: 0.55, hatch: "grid",    bg: 1,    label: "solid gray" },
-  { dash: [6, 2, 1.2, 2, 1.2, 2], gray: 0,   hatch: "dense",   bg: 0.86, label: "dash-dot-dot" },
-  { dash: [3, 3],                gray: 0.55, hatch: "vert",    bg: 1,    label: "short dash" },
+  { dash: null,                  gray: 0,    hatch: "diag",    bg: 1 },
+  { dash: [5, 2.5],              gray: 0.35, hatch: "back",    bg: 0.86 },
+  { dash: [1.2, 1.8],            gray: 0,    hatch: "cross",   bg: 1 },
+  { dash: [6, 2, 1.2, 2],        gray: 0.35, hatch: "dots",    bg: 1 },
+  { dash: [9, 3],                gray: 0,    hatch: "horiz",   bg: 0.86 },
+  { dash: null,                  gray: 0.55, hatch: "grid",    bg: 1 },
+  { dash: [6, 2, 1.2, 2, 1.2, 2], gray: 0,   hatch: "dense",   bg: 0.86 },
+  { dash: [3, 3],                gray: 0.55, hatch: "vert",    bg: 1 },
 ];
 
 const TILE = 6;
@@ -40,17 +40,21 @@ const SAME_COLOR = 0.12;
 const lum = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b;
 const chroma = c => Math.max(...c) - Math.min(...c);
 export const isColored = c => chroma(c) > 0.12;
-const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+export const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const cmyk2rgb = ([c, m, y, k]) => [(1 - c) * (1 - k), (1 - m) * (1 - k), (1 - y) * (1 - k)];
 export const hexToRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const keyOf = c => c.map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("");
 
-export function colorName([r, g, b]) {
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+export const lightness = c => (Math.max(...c) + Math.min(...c)) / 2;
+export function hueOf([r, g, b]) {
+  const max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  if (!d) return 0;
+  return 60 * (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4);
+}
+
+function colorName(c) {
+  const h = hueOf(c), l = lightness(c), d = chroma(c);
   const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
-  let h = 0;
-  if (d) h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  h *= 60;
   let name = h < 15 || h >= 345 ? "red" : h < 40 ? "orange" : h < 65 ? "yellow" : h < 165 ? "green"
     : h < 200 ? "teal" : h < 250 ? "blue" : h < 290 ? "purple" : "pink";
   if ((name === "orange" || name === "red") && l < 0.45 && s < 0.6) name = "brown";
@@ -133,7 +137,7 @@ function newState() {
 }
 const cloneState = s => ({ ...s, ctm: s.ctm.slice(), fill: { ...s.fill }, stroke: { ...s.stroke } });
 
-export function createConverter(doc, PDFLib) {
+function createConverter(doc, PDFLib) {
   const { PDFName, PDFArray, PDFDict, PDFRef, PDFRawStream, decodePDFRawStream } = PDFLib;
   const ctx = doc.context;
   const N = PDFName.of;
@@ -250,9 +254,9 @@ export function createConverter(doc, PDFLib) {
       if (PATH_OPS.has(op)) {
         if (!path) path = { idx: out.length, minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity, len: 0, last: null, xs: new Set(), ys: new Set(), curved: false };
         const v = nums();
-        const pts = op === "re" ? [[v[0], v[1]], [v[0] + v[2], v[1] + v[3]]]
-          : op === "h" ? [] : [];
-        if (op !== "re" && op !== "h") for (let k = 0; k + 1 < v.length; k += 2) pts.push([v[k], v[k + 1]]);
+        const pts = [];
+        if (op === "re") pts.push([v[0], v[1]], [v[0] + v[2], v[1] + v[3]]);
+        else for (let k = 0; k + 1 < v.length; k += 2) pts.push([v[k], v[k + 1]]);
         if (op === "c" || op === "v" || op === "y") path.curved = true;
         for (const [x, y] of pts) {
           path.xs.add(Math.round(x * 100)); path.ys.add(Math.round(y * 100));
@@ -308,6 +312,18 @@ export function createConverter(doc, PDFLib) {
     return mode === "write" ? concat(out) : null;
   }
 
+  // A form XObject's bytes and resources, with its Matrix applied to st. Null if it is not a form.
+  function openForm(ref, st) {
+    const obj = look(ref);
+    if (!(obj instanceof PDFRawStream) || look(obj.dict.get(N("Subtype")))?.asString?.() !== "/Form") return null;
+    const m = look(obj.dict.get(N("Matrix")));
+    if (m && m.asArray) st.ctm = mul(m.asArray().map(x => x.asNumber()), st.ctm);
+    let res = look(obj.dict.get(N("Resources")));
+    if (!(res instanceof PDFDict)) { res = ctx.obj({}); obj.dict.set(N("Resources"), res); }
+    const bytes = readStream(obj);
+    return bytes ? { obj, res, bytes } : null;
+  }
+
   function concat(parts) {
     let n = 0;
     for (const p of parts) n += p.length;
@@ -317,7 +333,7 @@ export function createConverter(doc, PDFLib) {
     return o;
   }
 
-  return { walk, readStream, look, N, ctx, PDFDict, PDFArray, PDFRef, PDFRawStream };
+  return { walk, openForm, readStream, look, N, ctx };
 }
 
 // Group colors that are near-identical shades and give each group a style.
@@ -343,10 +359,11 @@ function buildStyles(stats) {
   return groups;
 }
 
-// Convert a loaded pdf-lib document in place. Returns, per page, the chart colors on it.
+// Convert a loaded pdf-lib document in place. Returns the color groups, the chart colors
+// on each page (perPage), which pages changed, and the hatch pattern maker for the key.
 export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf) {
-  const conv = createConverter(doc, PDFLib);
-  const { walk, readStream, look, N, ctx, PDFDict, PDFRawStream } = conv;
+  const { walk, openForm, readStream, look, N, ctx } = createConverter(doc, PDFLib);
+  const { PDFDict } = PDFLib;
   const pages = doc.getPages();
 
   // ---- pass 1: scan ----
@@ -360,25 +377,19 @@ export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf) {
     if (!s) { s = { key, rgb, line: 0, area: 0, marker: 0, text: 0, total: 0 }; stats.set(key, s); }
     s[kind]++; s.total++;
     current.add(key);
-    return null;
   };
   const scanEnv = {
     grayFor: () => 0,
-    styleFor: (rgb, kind) => record(rgb, kind),
+    styleFor: (rgb, kind) => { record(rgb, kind); return null; },
     pattern: () => "",
     form(ref, st) {
       const k = ref.toString();
       if (formKeys.has(k)) { for (const x of formKeys.get(k)) current.add(x); return; }
-      const obj = look(ref);
-      if (!(obj instanceof PDFRawStream) || look(obj.dict.get(N("Subtype")))?.asString?.() !== "/Form") return;
       const outer = current;
       current = new Set();
       formKeys.set(k, current);
-      const m = look(obj.dict.get(N("Matrix")));
-      if (m && m.asArray) st.ctm = mul(m.asArray().map(x => x.asNumber()), st.ctm);
-      const res = look(obj.dict.get(N("Resources"))) || null;
-      const bytes = readStream(obj);
-      if (bytes) walk(bytes, res instanceof PDFDict ? res : null, st, "scan", scanEnv);
+      const form = openForm(ref, st);
+      if (form) walk(form.bytes, form.res, st, "scan", scanEnv);
       for (const x of current) outer.add(x);
       current = outer;
     },
@@ -435,16 +446,11 @@ export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf) {
       const k = ref.toString();
       if (done.has(k)) return;
       done.add(k);
-      const obj = look(ref);
-      if (!(obj instanceof PDFRawStream) || look(obj.dict.get(N("Subtype")))?.asString?.() !== "/Form") return;
-      const m = look(obj.dict.get(N("Matrix")));
-      if (m && m.asArray) st.ctm = mul(m.asArray().map(x => x.asNumber()), st.ctm);
-      let res = look(obj.dict.get(N("Resources")));
-      if (!(res instanceof PDFDict)) { res = ctx.obj({}); obj.dict.set(N("Resources"), res); }
-      const bytes = readStream(obj);
-      if (!bytes) return;
+      const form = openForm(ref, st);
+      if (!form) return;
+      const { obj, res, bytes } = form;
       const outBytes = walk(bytes, res, st, "write", writeEnv);
-      const dict = {};
+      const dict = {}; // the old dict minus its compression keys; flateStream sets new ones
       for (const [key, val] of obj.dict.entries()) {
         const kname = key.asString().slice(1);
         if (!["Length", "Filter", "DecodeParms", "DL"].includes(kname)) dict[kname] = val;
@@ -466,7 +472,6 @@ export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf) {
     }
   });
 
-  // chart colors present on each page
   const perPage = pageKeys.map(keys => {
     const set = new Set();
     for (const k of keys) { const g = groupOfKey.get(k); if (g && g.style) set.add(g); }

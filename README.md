@@ -37,20 +37,12 @@ instructions (it does not turn pages into pictures):
   short no-warranty statement and the arXiv link, at the bottom of the notes column. The website
   shows a short warning with an info icon next to the Black & white option.
 
-## Free and Pro
+## Free for now
 
-| Feature | Free | Pro |
-|---|---|---|
-| Letter / A4, notes width, blank notes column, stamp moved | yes | yes |
-| Lined and dot-grid notes paper | locked, "coming soon" | yes |
-| Black-and-white printing | first 3 different papers (counted in the browser) | yes |
-
-**Right now Pro is switched off** (`PRO_ENABLED = false` in `config.js`): every feature is free
-and no Pro or trial labels show. Set it to `true` to bring the tiers back.
-
-There are no payments yet. With Pro on, the Pro options are a test to see whether people want them:
-they show as locked, and clicking one shows "coming soon". To try Pro in your own browser,
-open any page once with `?pro=1` at the end of the address.
+Every feature is free. The plan for later: margin layout stays free and runs in the browser;
+black & white, lined and dot-grid paper become paid and run on a server, so the paywall is
+enforced there and that code is not shipped to the browser. The browser would download the
+paper from arXiv and upload it to that server.
 
 ## Problem reports
 
@@ -68,10 +60,10 @@ Then open http://localhost:8080/abs/2611.09501
 - `index.html`, `styles.css`, `app.js`: the page (home page and paper view)
 - `layout.js`: the print layout and the black-and-white key
 - `bw.js`: black-and-white conversion
-- `config.js`: site name, report link, which options are Pro, number of free black-and-white papers
+- `config.js`: site name and report link
 - `lib/`: pdf.js 6.5.438 (Apache-2.0) and pdf-lib 1.17.1 (MIT)
 
 ## Open decisions
 
 - **Domain**: printxiv.org (and printxiv.com) were unregistered on 2026-12-13. Not bought yet.
-- **Payments** for Pro (for example Stripe Payment Links or Lemon Squeezy).
+- **Payments** and the server for paid features (for example Stripe Payment Links or Lemon Squeezy).

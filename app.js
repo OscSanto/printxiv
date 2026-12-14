@@ -1,7 +1,7 @@
 import * as pdfjsLib from "/lib/pdf.min.mjs";
 import * as PDFLib from "/lib/pdf-lib.esm.min.js";
 import { scanPdf, layoutForPrint, DEFAULTS } from "/layout.js";
-import { REPORT_URL, PRO_STYLES, SITE_NAME, FREE_BW_PAPERS, PRO_ENABLED } from "/config.js";
+import { REPORT_URL, SITE_NAME } from "/config.js";
 import { scanColorWords } from "/bw.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/lib/pdf.worker.min.mjs";
@@ -11,7 +11,7 @@ const $ = id => document.getElementById(id);
 // New style: 2611.09501 (optionally v2). Old style: hep-th/9901001.
 const NEW_ID = /(\d{4}\.\d{4,5})(v\d+)?/;
 const OLD_ID = /([a-z][a-z-]*(?:\.[A-Z]{2})?\/\d{7})(v\d+)?/i;
-export function parseId(text) {
+function parseId(text) {
   const t = decodeURIComponent(String(text || "").trim()).replace(/\.pdf$/i, "");
   const m = t.match(NEW_ID) || t.match(OLD_ID);
   return m ? m[1] + (m[2] || "") : null;
@@ -21,27 +21,9 @@ function idFromPath() {
   return m ? parseId(m[1]) : null;
 }
 
-// ---------- settings ----------
-if (new URLSearchParams(location.search).get("pro") === "1") localStorage.setItem("pro", "1");
-const isPro = () => !PRO_ENABLED || localStorage.getItem("pro") === "1";
-let settings = { ...DEFAULTS, notesWidth: 0.25, ...JSON.parse(localStorage.getItem("settings") || "{}") };
-if (PRO_STYLES.includes(settings.notesStyle) && !isPro()) settings.notesStyle = "blank";
+// ---------- settings (kept in this browser) ----------
+const settings = { ...DEFAULTS, notesWidth: 0.25, ...JSON.parse(localStorage.getItem("settings") || "{}") };
 const save = () => localStorage.setItem("settings", JSON.stringify(settings));
-
-// Black-and-white free trial: counts different papers, kept in this browser.
-const bwUsed = () => JSON.parse(localStorage.getItem("bwPapers") || "[]");
-const bwAllowed = pid => isPro() || bwUsed().includes(pid) || bwUsed().length < FREE_BW_PAPERS;
-function bwUse(pid) {
-  const used = bwUsed();
-  if (!used.includes(pid)) { used.push(pid); localStorage.setItem("bwPapers", JSON.stringify(used)); }
-}
-function bwBadge() {
-  if (!$("bwBadge")) return;
-  const left = Math.max(0, FREE_BW_PAPERS - bwUsed().length);
-  if (isPro()) $("bwBadge").hidden = true;
-  else if (bwUsed().includes(id)) $("bwBadge").textContent = left ? `free · ${left} more` : "free for this paper";
-  else $("bwBadge").textContent = left ? `${left} free` : "Pro";
-}
 
 // ---------- home page ----------
 function showHome() {
@@ -59,8 +41,10 @@ function showHome() {
 }
 
 // ---------- paper page ----------
-let original = null, scan = null, outUrl = null, runId = 0, lastReport = null;
+let original = null, scan = null, outUrl = null, runId = 0;
 const id = idFromPath();
+
+const progress = (n, total) => { $("progress").max = total; $("progress").value = n; };
 
 function status(text, { error = false, busy = true } = {}) {
   $("frame").hidden = true;
@@ -90,31 +74,20 @@ async function render() {
   const run = ++runId;
   $("print").disabled = $("download").disabled = true;
   try {
-    if (settings.bw) {
-      if (!bwAllowed(id)) {
-        settings.bw = false; save();
-        $("bwNote").hidden = false;
-        document.querySelector("input[name=printer][value=color]").checked = true;
-      } else {
-        bwUse(id);
-        if (!scan.colorWords) {
-          status("Finding colored words…");
-          scan.colorWords = await scanColorWords(original, pdfjsLib, (n, total) => { $("progress").max = total; $("progress").value = n; });
-          if (run !== runId) return;
-        }
-      }
-      bwBadge();
+    if (settings.bw && !scan.colorWords) {
+      status("Finding colored words…");
+      scan.colorWords = await scanColorWords(original, pdfjsLib, progress);
+      if (run !== runId) return;
     }
     status("Laying out pages…");
-    const { bytes, report } = await layoutForPrint(original, scan, PDFLib, { ...settings, title: scan.title || `arXiv ${id}`, source: `arxiv.org/abs/${id}` });
+    const { bytes, scale } = await layoutForPrint(original, scan, PDFLib, { ...settings, title: scan.title || `arXiv ${id}`, source: `arxiv.org/abs/${id}` });
     if (run !== runId) return; // a newer run started
-    lastReport = report;
     if (outUrl) URL.revokeObjectURL(outUrl);
     outUrl = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
     $("frame").src = outUrl;
     $("frame").hidden = false;
     $("status").hidden = true;
-    $("scaleOut").textContent = Math.round(report.scale * 100) + "% size";
+    $("scaleOut").textContent = Math.round(scale * 100) + "% size";
     $("print").disabled = $("download").disabled = false;
     $("report").href = reportLink();
   } catch (e) {
@@ -127,13 +100,11 @@ async function render() {
 
 async function showPaper() {
   $("paper").hidden = false;
-  if (!PRO_ENABLED) for (const el of document.querySelectorAll(".badge, .proNote")) el.remove();
   document.title = `${id} · ${SITE_NAME}`;
   $("absLink").href = `https://arxiv.org/abs/${id}`;
   $("absLink").textContent = id;
   $("report").href = reportLink();
 
-  // controls
   for (const r of document.querySelectorAll("input[name=paper]")) {
     r.checked = r.value === settings.paper;
     r.addEventListener("change", () => { settings.paper = r.value; save(); render(); });
@@ -151,31 +122,11 @@ async function showPaper() {
   });
   for (const r of document.querySelectorAll("input[name=printer]")) {
     r.checked = r.value === (settings.bw ? "bw" : "color");
-    r.addEventListener("change", () => {
-      if (r.value === "bw" && !bwAllowed(id)) {
-        $("bwNote").hidden = false;
-        localStorage.setItem("proInterest", String(+(localStorage.getItem("proInterest") || 0) + 1));
-        document.querySelector("input[name=printer][value=color]").checked = true;
-        return;
-      }
-      settings.bw = r.value === "bw"; save(); render();
-    });
+    r.addEventListener("change", () => { settings.bw = r.value === "bw"; save(); render(); });
   }
-  bwBadge();
   for (const r of document.querySelectorAll("input[name=style]")) {
-    const locked = PRO_STYLES.includes(r.value) && !isPro();
-    r.closest("label").classList.toggle("locked", locked);
     r.checked = r.value === settings.notesStyle;
-    r.addEventListener("change", () => {
-      if (locked) {
-        // Pro is not for sale yet: show the note and go back to the free option.
-        $("proNote").hidden = false;
-        localStorage.setItem("proInterest", String(+(localStorage.getItem("proInterest") || 0) + 1));
-        document.querySelector(`input[name=style][value=${settings.notesStyle}]`).checked = true;
-        return;
-      }
-      settings.notesStyle = r.value; save(); render();
-    });
+    r.addEventListener("change", () => { settings.notesStyle = r.value; save(); render(); });
   }
   $("print").addEventListener("click", () => {
     try { $("frame").contentWindow.focus(); $("frame").contentWindow.print(); }
@@ -206,9 +157,11 @@ async function showPaper() {
   }
   status("Reading the pages…");
   try {
-    scan = await scanPdf(original, pdfjsLib, (n, total) => { $("progress").max = total; $("progress").value = n; });
-    if (scan.title) $("title").textContent = scan.title;
-    if (scan.title) document.title = `${scan.title} · ${SITE_NAME}`;
+    scan = await scanPdf(original, pdfjsLib, progress);
+    if (scan.title) {
+      $("title").textContent = scan.title;
+      document.title = `${scan.title} · ${SITE_NAME}`;
+    }
   } catch (e) {
     console.error(e);
     status("Sorry, this PDF could not be read. Please report it so we can fix it.", { error: true, busy: false });
@@ -219,8 +172,10 @@ async function showPaper() {
 }
 
 if (id) showPaper();
-else if (location.pathname !== "/" && location.pathname !== "/index.html") {
+else {
   showHome();
-  $("goError").textContent = "That address does not contain an arXiv ID.";
-  $("goError").hidden = false;
-} else showHome();
+  if (location.pathname !== "/" && location.pathname !== "/index.html") {
+    $("goError").textContent = "That address does not contain an arXiv ID.";
+    $("goError").hidden = false;
+  }
+}
