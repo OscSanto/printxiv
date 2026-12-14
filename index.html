@@ -46,6 +46,16 @@
         <h2>Notes column</h2>
         <input id="notesWidth" type="range" min="0.15" max="0.5" step="0.01" aria-label="Notes column width">
         <p class="hint"><span id="widthOut"></span> of the sheet · text prints at <span id="scaleOut">–</span></p>
+        <p class="hint sheet">Sized for <span id="paperOut"></span> paper
+          <span class="info" tabindex="0" role="button" aria-label="About paper sizes" aria-describedby="paperInfo">i
+            <span class="tip" role="tooltip" id="paperInfo">
+              <b>Letter</b>: 8.5 &times; 11 in (216 &times; 279 mm). Standard in the US, Canada, Mexico and parts of Latin America.<br>
+              <b>A4</b>: 210 &times; 297 mm (8.3 &times; 11.7 in). Standard almost everywhere else.<br>
+              printxiv picks one from your browser&rsquo;s region. If your printer has the other size,
+              it still prints: choose &ldquo;Fit to page&rdquo; and the text comes out slightly smaller.
+            </span>
+          </span>
+        </p>
       </section>
       <section>
         <h2>Printer</h2>

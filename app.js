@@ -107,6 +107,7 @@ async function showPaper() {
   document.title = `${id} · ${SITE_NAME}`;
   $("absLink").href = `https://arxiv.org/abs/${id}`;
   $("absLink").textContent = id;
+  $("paperOut").textContent = settings.paper === "letter" ? "Letter" : "A4";
   $("report").href = reportLink();
 
   const pct = v => Math.round(v * 100) + "%";

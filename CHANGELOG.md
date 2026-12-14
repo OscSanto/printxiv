@@ -24,6 +24,10 @@ width. A mismatch still costs a little when printed with "fit to page": an A4 fi
 paper shrinks about 6% (text about 72% instead of 79%); a Letter file on A4 barely changes.
 Picking by region keeps that gain without a button.
 
+The panel shows the chosen size under the notes width ("Sized for Letter paper") with an info
+icon that gives both sizes in inches and millimeters, where each is standard, and the
+"Fit to page" tip for printers with the other size.
+
 Known limit: a US-English browser in Europe gets Letter, which prints about 3% smaller on A4.
 Add a choice back if people report it.
 

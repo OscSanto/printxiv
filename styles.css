@@ -45,6 +45,7 @@ button:disabled { opacity: .45; cursor: default; }
 .panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; }
 .panel input[type=range] { width: 100%; }
 .hint { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+.sheet { position: relative; }
 .styles { display: flex; flex-direction: column; gap: 6px; }
 .warn { position: relative; font-size: 12px; line-height: 1.4; color: var(--text); background: var(--warn-bg); border-radius: 8px; padding: 7px 9px; margin: 8px 0 0; }
 .info {
