@@ -24,6 +24,10 @@ function idFromPath() {
 // ---------- settings (kept in this browser) ----------
 const settings = { ...DEFAULTS, notesWidth: 0.25, ...JSON.parse(localStorage.getItem("settings") || "{}") };
 const save = () => localStorage.setItem("settings", JSON.stringify(settings));
+// Sheet size from the browser's region: Letter in the Americas countries that use it, A4 elsewhere.
+// shortcut: a US-English browser in Europe gets Letter, which prints about 3% smaller on A4; add a choice if people report it.
+const LETTER = /-(US|CA|MX|PH|CL|CO|CR|DO|GT|PA|PR|SV|VE|NI)$/i;
+settings.paper = LETTER.test(navigator.language) ? "letter" : "a4";
 
 // ---------- home page ----------
 function showHome() {
@@ -105,10 +109,6 @@ async function showPaper() {
   $("absLink").textContent = id;
   $("report").href = reportLink();
 
-  for (const r of document.querySelectorAll("input[name=paper]")) {
-    r.checked = r.value === settings.paper;
-    r.addEventListener("change", () => { settings.paper = r.value; save(); render(); });
-  }
   const pct = v => Math.round(v * 100) + "%";
   $("notesWidth").value = settings.notesWidth;
   $("widthOut").textContent = pct(settings.notesWidth);

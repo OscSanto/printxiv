@@ -5,7 +5,8 @@ On an arXiv page, change the "ar" in the address to **print**:
 
     arxiv.org/abs/2611.09501   →   printxiv.org/abs/2611.09501
 
-Each page goes on a real A4 (default) or Letter sheet. The paper's wide white side margins
+Each page goes on a real sheet: Letter for browsers set to the US, Canada and other countries
+that use Letter, A4 everywhere else (no setting to choose). The paper's wide white side margins
 are trimmed, the text is scaled to fit, a notes column fills the right side, and the
 vertical arXiv stamp is laid flat under the text. Then the visitor clicks Print or Download.
 
