@@ -7,6 +7,14 @@ decisions, why. Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-14
 
+#### Fixed: lines drawn over dot clouds disappeared in black & white
+
+Found on 2612.00250, Fig. 2: a red dashed circle drawn over thousands of blue dots. The dots
+were the most used color, so they got black, and the circle got dark gray on top of them:
+invisible. Now colors drawn as lines or areas get the darkest styles first, and colors drawn
+only as dots print in a lighter gray (0.5 to 0.83). Checked on 7 papers: only 5 pages changed,
+all with dot clouds or line-and-dot plots, and lines over dots are now easier to see.
+
 #### Changed: the site picks A4 or Letter itself (no setting)
 
 The "Paper size" switch is gone. Browsers set to the US, Canada, Mexico and the other

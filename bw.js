@@ -36,6 +36,7 @@ const MIN_ROUND = 20;  // round shapes smaller than this (number badges) too, so
 const MIN_RECT = 1.5;  // ...except rectangles at least this big (legend boxes): finer hatch
 const MIN_DASH = 8;    // lines shorter than this stay solid (marker outlines, ticks)
 const SAME_COLOR = 0.12;
+const DOT_GRAY = 0.5;    // lightest gray step for colors drawn only as dots (0.5 to 0.83)
 
 // ---------- colors ----------
 const lum = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b;
@@ -348,9 +349,16 @@ function buildStyles(stats) {
     g.keys.push(c.key);
     for (const k of ["line", "area", "marker", "text"]) g[k] += c[k];
   }
-  // Styles go to colors used in charts, most used first. Text-only colors (links) get none.
-  const charts = groups.filter(g => g.line + g.area + g.marker > 0).sort((a, b) => (b.line + b.area + b.marker) - (a.line + a.area + a.marker));
-  charts.forEach((g, i) => { g.style = { ...STYLES[i % STYLES.length], index: i }; });
+  // Styles go to colors used in charts. Text-only colors (links) get none. Colors drawn as lines or
+  // areas get the darkest styles first (most used first); colors drawn only as dots come after and
+  // print lighter, so a line drawn over a cloud of dots stays visible.
+  const drawn = g => g.line + g.area;
+  const charts = groups.filter(g => drawn(g) + g.marker > 0)
+    .sort((a, b) => (drawn(b) > 0) - (drawn(a) > 0) || (drawn(b) + b.marker) - (drawn(a) + a.marker));
+  charts.forEach((g, i) => {
+    g.style = { ...STYLES[i % STYLES.length], index: i };
+    if (g.marker > 2 * drawn(g)) g.style.gray = DOT_GRAY + g.style.gray * 0.6;
+  });
   const names = new Map();
   for (const g of charts) {
     let name = colorName(g.rgb);
