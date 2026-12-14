@@ -59,6 +59,7 @@ Then open http://localhost:8080/abs/2611.09501
 
 ## Files
 
+- `CHANGELOG.md`: major changes and features, with the reasons for decisions
 - `index.html`, `styles.css`, `app.js`: the page (home page and paper view)
 - `layout.js`: the print layout and the black-and-white key
 - `bw.js`: black-and-white conversion
