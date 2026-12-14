@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>printxiv: print arXiv papers with room for notes</title>
+<meta name="description" content="Print any arXiv paper on Letter or A4 with a notes column beside the text. Runs in your browser.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<!-- Home: shown when there is no paper ID in the address -->
+<main id="home" class="home" hidden>
+  <h1>Print arXiv papers with room for notes</h1>
+  <p class="lead">Every page goes on a normal sheet of paper with a notes column beside the text.
+    The side stamp moves out of the way.</p>
+
+  <div class="trick">
+    <p>On any arXiv paper, change the <b>ar</b> in the address to <b>print</b>:</p>
+    <p class="url"><s>ar</s>xiv.org/abs/2611.09501<br><b>print</b>xiv.org/abs/2611.09501</p>
+  </div>
+
+  <form id="goForm" class="go">
+    <input id="goInput" type="text" placeholder="Paste an arXiv link or ID, such as 2611.09501" autocomplete="off" spellcheck="false" aria-label="arXiv link or ID">
+    <button type="submit">Make it printable</button>
+  </form>
+  <p id="goError" class="error" hidden></p>
+  <p class="fine">Your browser downloads the paper from arXiv and lays it out on your computer. Nothing is uploaded.
+    Not affiliated with arXiv.</p>
+</main>
+
+<!-- Paper: shown for /abs/ID and /pdf/ID -->
+<div id="paper" class="paper" hidden>
+  <header class="bar">
+    <a class="brand" href="/"><b>print</b>xiv</a>
+    <span class="paperName"><a id="absLink" target="_blank" rel="noopener"></a> <span id="title"></span></span>
+    <span class="spacer"></span>
+    <button id="print" class="primary" disabled>Print</button>
+    <button id="download" disabled>Download PDF</button>
+  </header>
+
+  <div class="body">
+    <aside class="panel">
+      <section>
+        <h2>Paper size</h2>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="paper" value="a4"> A4</label>
+          <label><input type="radio" name="paper" value="letter"> Letter</label>
+        </div>
+      </section>
+      <section>
+        <h2>Notes column</h2>
+        <input id="notesWidth" type="range" min="0.15" max="0.5" step="0.01" aria-label="Notes column width">
+        <p class="hint"><span id="widthOut"></span> of the sheet · text prints at <span id="scaleOut">–</span></p>
+      </section>
+      <section>
+        <h2>Printer</h2>
+        <div class="styles">
+          <label><input type="radio" name="printer" value="color"> Color</label>
+          <label id="bwLabel"><input type="radio" name="printer" value="bw"> Black &amp; white <span id="bwBadge" class="badge"></span></label>
+        </div>
+        <p class="warn">
+          <span aria-hidden="true">&#9888;</span> Alters charts and colors; may contain errors. Check against the original.
+          <span class="info" tabindex="0" role="button" aria-label="More about black and white mode" aria-describedby="bwInfo">i
+            <span class="tip" role="tooltip" id="bwInfo">
+              Black &amp; white mode changes the paper automatically: each chart color becomes a dash or hatch
+              pattern and a gray, colored text prints black, and a key lists which colored words go with which pattern.
+              It works on drawn charts only. Photos and heatmaps are just turned gray.
+              Matching colors, words and patterns is a best guess and can be wrong. Every changed page is printed
+              with an &ldquo;Altered copy&rdquo; notice. printxiv gives no warranty that the result is accurate.
+              Before relying on a figure, compare it with the original on arXiv.
+            </span>
+          </span>
+        </p>
+        <p id="bwNote" class="proNote" hidden>You have used your free black-and-white papers. Unlimited black &amp; white is part of <b>Pro</b>, coming soon.</p>
+      </section>
+      <section>
+        <h2>Notes paper</h2>
+        <div class="styles">
+          <label><input type="radio" name="style" value="blank"> Blank</label>
+          <label class="pro"><input type="radio" name="style" value="lined"> Lined <span class="badge">Pro</span></label>
+          <label class="pro"><input type="radio" name="style" value="dots"> Dot grid <span class="badge">Pro</span></label>
+        </div>
+        <p id="proNote" class="proNote" hidden>Lined and dot-grid paper are part of <b>Pro</b>, coming soon.</p>
+      </section>
+      <section class="report">
+        <p>Doesn’t look ready to print?</p>
+        <a id="report" class="button" target="_blank" rel="noopener">Report a problem</a>
+      </section>
+    </aside>
+
+    <section class="view">
+      <div id="status" class="status">
+        <p id="statusText">Downloading the paper from arXiv…</p>
+        <progress id="progress"></progress>
+      </div>
+      <iframe id="frame" title="Printable paper" hidden></iframe>
+    </section>
+  </div>
+</div>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

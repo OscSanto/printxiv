@@ -1,0 +1,3 @@
+# Cloudflare Pages / Netlify: every paper address serves the app.
+/abs/*  /index.html  200
+/pdf/*  /index.html  200

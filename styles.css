@@ -1,0 +1,74 @@
+:root {
+  --bg: #fbfaf7; --panel: #ffffff; --line: #e4e1da; --text: #1f1d1a; --muted: #6f6a62;
+  --accent: #b31b1b; --accent-ink: #fff; --view: #6b6b6b; --pro: #8a5a00; --pro-bg: #fff3d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1b1a18; --panel: #242320; --line: #3a3833; --text: #eeebe5; --muted: #a39e95; --view: #3a3a3a; --pro: #ffcf70; --pro-bg: #3d3216; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+a { color: inherit; }
+button, .button {
+  font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--panel); color: var(--text); text-decoration: none; display: inline-block;
+}
+button.primary, .go button { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+button:disabled { opacity: .45; cursor: default; }
+.error { color: #c62828; }
+
+/* Home */
+.home { max-width: 640px; margin: 0 auto; padding: 12vh 24px 48px; }
+.home h1 { font: 600 34px/1.2 Georgia, "Times New Roman", serif; margin: 0 0 12px; }
+.lead { font-size: 18px; color: var(--muted); margin: 0 0 32px; }
+.trick { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 18px 22px; margin-bottom: 28px; }
+.trick p { margin: 0; }
+.url { font: 20px/1.6 ui-monospace, Consolas, monospace; margin-top: 6px !important; }
+.url b { color: var(--accent); }
+.go { display: flex; gap: 8px; }
+.go input { flex: 1; font: inherit; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+.fine { font-size: 13px; color: var(--muted); margin-top: 24px; }
+
+/* Paper view */
+.paper { display: flex; flex-direction: column; height: 100%; }
+.bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.brand { text-decoration: none; font: 600 18px Georgia, serif; }
+.brand b { color: var(--accent); }
+.paperName { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.paperName a { font-family: ui-monospace, Consolas, monospace; }
+.spacer { flex: 1; }
+.body { flex: 1; display: flex; min-height: 0; }
+.panel { width: 250px; flex: none; padding: 16px 18px; border-right: 1px solid var(--line); background: var(--panel); overflow-y: auto; }
+.panel section { margin-bottom: 22px; }
+.panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; }
+.panel input[type=range] { width: 100%; }
+.hint { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+.seg, .styles { display: flex; flex-direction: column; gap: 6px; }
+.seg { flex-direction: row; gap: 16px; }
+.badge { white-space: nowrap; font-size: 11px; font-weight: 600; color: var(--pro); background: var(--pro-bg); border-radius: 4px; padding: 1px 6px; margin-left: 4px; }
+.locked { opacity: .6; }
+.proNote { font-size: 13px; background: var(--pro-bg); color: var(--text); border-radius: 8px; padding: 8px 10px; margin: 10px 0 0; }
+.warn { position: relative; font-size: 12px; line-height: 1.4; color: var(--text); background: var(--pro-bg); border-radius: 8px; padding: 7px 9px; margin: 8px 0 0; }
+.info {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 15px; height: 15px; border-radius: 50%; border: 1px solid currentColor;
+  font: italic 600 10px Georgia, serif; cursor: help; vertical-align: 1px; margin-left: 2px;
+}
+.info .tip {
+  display: none; position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 10;
+  font: 12px/1.45 system-ui, sans-serif; font-style: normal; text-align: left;
+  background: var(--text); color: var(--bg); border-radius: 8px; padding: 10px 12px; box-shadow: 0 6px 20px rgb(0 0 0 / .25);
+}
+.info:hover .tip, .info:focus .tip { display: block; }
+.report p { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+.view { flex: 1; display: flex; background: var(--view); min-width: 0; }
+#frame { flex: 1; border: 0; width: 100%; height: 100%; }
+.status { margin: auto; background: var(--panel); border-radius: 12px; padding: 22px 28px; text-align: center; max-width: 440px; }
+.status progress { width: 100%; }
+
+@media (max-width: 720px) {
+  .body { flex-direction: column; }
+  .panel { width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  .view { min-height: 70vh; }
+}
