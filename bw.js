@@ -32,6 +32,7 @@ const HATCH = {
 };
 
 const MIN_HATCH = 7;   // filled shapes smaller than this (points) count as markers: solid gray
+const MIN_ROUND = 20;  // round shapes smaller than this (number badges) too, so white text on them stays readable
 const MIN_RECT = 1.5;  // ...except rectangles at least this big (legend boxes): finer hatch
 const MIN_DASH = 8;    // lines shorter than this stay solid (marker outlines, ticks)
 const SAME_COLOR = 0.12;
@@ -39,7 +40,8 @@ const SAME_COLOR = 0.12;
 // ---------- colors ----------
 const lum = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b;
 const chroma = c => Math.max(...c) - Math.min(...c);
-export const isColored = c => chroma(c) > 0.12;
+// Above 0.15, so near-grays such as dark slate gray (citation links in some templates) count as gray.
+export const isColored = c => chroma(c) > 0.15;
 export const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const cmyk2rgb = ([c, m, y, k]) => [(1 - c) * (1 - k), (1 - m) * (1 - k), (1 - y) * (1 - k)];
 export const hexToRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -282,7 +284,7 @@ function createConverter(doc, PDFLib) {
           }
         }
         if (FILL_OPS.has(op) && st.fill.n && isColored(st.fill.rgb)) {
-          const big = Math.min(w, h) >= MIN_HATCH;
+          const big = Math.min(w, h) >= (path.curved ? MIN_ROUND : MIN_HATCH);
           // Small rectangles are usually legend boxes for bars: hatch them too (finer), so they
           // match their bars. Round or pointed small shapes are plot markers: solid gray.
           const rect = !path.curved && path.xs.size <= 2 && path.ys.size <= 2;
