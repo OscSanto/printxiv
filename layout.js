@@ -285,7 +285,8 @@ function keyEntries(bw, i, colorWords) {
     if (!g) continue;
     const list = words.get(g) || [];
     const t = unspace(run.text.replace(/\s+/g, " ").trim());
-    if (t.length > 1 && !list.includes(t)) list.push(t);
+    // Skip words with no letter or digit, such as math symbols whose font gives no readable text ("?").
+    if (t.length > 1 && /[\p{L}\p{N}]/u.test(safe(t).replace(/\?/g, "")) && !list.includes(t)) list.push(t);
     words.set(g, list);
   }
   return [...words.entries()].filter(([, w]) => w.length)

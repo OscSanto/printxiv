@@ -7,6 +7,12 @@ decisions, why. Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-14
 
+#### Fixed: color key showed "red: ? ?"
+
+Found on 2612.03887: the red words in Fig. 1 are a math symbol (p-hat) whose font gives no
+readable text, so the key printed question marks. Key words without any letter or digit are
+now skipped. Checked on 8 papers: only that page changed.
+
 #### Fixed: lines drawn over dot clouds disappeared in black & white
 
 Found on 2612.00250, Fig. 2: a red dashed circle drawn over thousands of blue dots. The dots
