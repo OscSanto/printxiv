@@ -125,7 +125,7 @@ export async function scanPdf(bytes, pdfjsLib, onProgress = () => {}) {
 
 export async function layoutForPrint(bytes, scan, PDFLib, opts = {}) {
   const o = { ...DEFAULTS, ...opts };
-  const { PDFDocument, PDFName, PDFArray, PDFRef } = PDFLib;
+  const { PDFDocument, PDFName, PDFArray, PDFRef, PDFDict } = PDFLib;
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
   const ctx = doc.context;
   const N = PDFName.of;
@@ -198,6 +198,17 @@ export async function layoutForPrint(bytes, scan, PDFLib, opts = {}) {
       parts.push(stream(`q ${f(x0)} ${f(top - sw)} ${f(sh)} ${f(sw)} re W n ${mat.map(f).join(" ")} cm\n`), ...old, stream("\nQ\n"));
     }
 
+    if (bw) {
+      // A gray fill in "Saturation" blend mode over the whole sheet keeps each spot's lightness and
+      // drops its color, so photos and gradients also show gray, as a black-and-white printer prints them.
+      // The sheet is painted white first: blending over unpainted paper would give the fill's own gray.
+      const res = page.node.Resources();
+      let gs = ctx.lookup(res.get(N("ExtGState")));
+      if (!(gs instanceof PDFDict)) { gs = ctx.obj({}); res.set(N("ExtGState"), gs); }
+      gs.set(N("PXGray"), ctx.obj({ Type: "ExtGState", BM: "Saturation" }));
+      parts.unshift(stream(`q 1 g 0 0 ${f(PW)} ${f(PH)} re f Q\n`));
+      parts.push(stream(`q /PXGray gs 0 g 0 0 ${f(PW)} ${f(PH)} re f Q\n`));
+    }
     page.node.set(N("Contents"), ctx.obj(parts));
     page.node.set(N("MediaBox"), ctx.obj([0, 0, PW, PH].map(f)));
     for (const k of ["CropBox", "TrimBox", "BleedBox", "ArtBox"]) page.node.delete(N(k));

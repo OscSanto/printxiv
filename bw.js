@@ -6,7 +6,7 @@
 //   - larger filled areas (bars, bands, legend boxes) get a hatch pattern
 //   - small filled shapes (plot markers) get the style's solid gray
 //   - colored text prints black; the page's color key says which words were which color
-// Pictures (raster images) and gradients are left to the printer's own grayscale.
+// Pictures (raster images) and gradients get no patterns; layout.js shows them in gray.
 
 export const STYLES = [
   { dash: null,                  gray: 0,    hatch: "diag",    bg: 1 },

@@ -31,7 +31,8 @@ instructions (it does not turn pages into pictures):
 - Colored text prints black. A key at the bottom of the notes column lists the colored words
   on that page with their line/hatch style ("teal: 18-layer" next to a dotted line).
   Link colors (used on many pages) and URLs are left out of the key.
-- Raster images (photos, heatmaps) and gradients are left to the printer's grayscale.
+- Raster images (photos, heatmaps) and gradients get no patterns, only shown in gray (a
+  "Saturation" blend layer over each sheet), so the preview looks like the printout.
 - Small rectangles (legend boxes for bars) get a finer version of their bars' hatching.
 - Every page that black & white changed gets an "ALTERED COPY, NOT THE ORIGINAL" notice with a
   short no-warranty statement and the arXiv link, at the bottom of the notes column. The website
