@@ -7,6 +7,18 @@ decisions, why. Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-14
 
+#### Changed: code split into app/, layout/ and bw/ folders, with comments
+
+`app.js`, `layout.js` and `bw.js` (183, 386 and 524 lines) are now small files, one topic each,
+in three folders. Everything about black & white (including the color key and the "Altered
+copy" notice, which were in `layout.js`) is in `bw/`.
+
+Why: black & white may be left out of the deployment (it is meant to become a paid feature on a
+server). Before, `layout.js` imported `bw.js`, so deleting it broke the whole site. Now only
+`app.js` loads `bw/`, with a dynamic import: without the folder the site prints in color and
+hides the Printer choice. Checked on 3 papers, both sheet sizes, all notes styles, color and
+black & white: the output PDFs are byte-for-byte the same as before.
+
 #### Fixed: color key showed "red: ? ?"
 
 Found on 2612.03887: the red words in Fig. 1 are a math symbol (p-hat) whose font gives no
