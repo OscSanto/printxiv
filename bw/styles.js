@@ -1,6 +1,7 @@
 // The black-and-white styles, and how chart colors are given one.
 //
-// Each style is used for one chart color across the whole paper:
+// Each chart color keeps one style across the whole paper. Colors share a style only if
+// the paper has more than 8 and they never appear on the same page.
 //   dash   the dash pattern for lines in that color (null = solid)
 //   gray   the gray those lines and small markers print in (0 = black)
 //   hatch  the hatch pattern for bars and filled areas (see HATCH)
@@ -38,8 +39,9 @@ const DOT_GRAY = 0.5;           // lightest gray step for colors drawn only as d
 
 // Group colors that are near-identical shades and give each chart color a style and a name.
 // stats: Map of color key → { key, rgb, line, area, marker, text, total } (counts of each use).
+// pageKeys: for each page, the set of color keys used on it (so two colors on one page never share a style).
 // Returns the groups; each has rgb, the use counts, its color keys, and (for chart colors) style and name.
-export function buildStyles(stats) {
+export function buildStyles(stats, pageKeys = []) {
   const colors = [...stats.values()].sort((a, b) => b.total - a.total);
   const groups = [];
   for (const c of colors) {
@@ -54,8 +56,26 @@ export function buildStyles(stats) {
   const drawn = g => g.line + g.area;
   const charts = groups.filter(g => drawn(g) + g.marker > 0)
     .sort((a, b) => (drawn(b) > 0) - (drawn(a) > 0) || (drawn(b) + b.marker) - (drawn(a) + a.marker));
+  // There are only 8 styles, so with more chart colors some must share one. Each color takes the
+  // next style in turn, unless a color it shares a page with already has that style: then it takes
+  // the first style no color on its pages has (or the next in turn, if a page has 9+ colors).
+  const groupOfKey = new Map();
+  for (const g of groups) for (const k of g.keys) groupOfKey.set(k, g);
+  const sharesPage = new Map(charts.map(g => [g, new Set()]));
+  for (const keys of pageKeys) {
+    const onPage = new Set([...keys].map(k => groupOfKey.get(k)).filter(g => sharesPage.has(g)));
+    for (const g of onPage) for (const h of onPage) if (g !== h) sharesPage.get(g).add(h);
+  }
+  const styleNo = new Map(); // group → index into STYLES
   charts.forEach((g, i) => {
-    g.style = { ...STYLES[i % STYLES.length], index: i };
+    const taken = new Set([...sharesPage.get(g)].filter(h => styleNo.has(h)).map(h => styleNo.get(h)));
+    let n = i % STYLES.length;
+    if (taken.has(n)) {
+      const free = STYLES.findIndex((_, j) => !taken.has(j));
+      if (free >= 0) n = free;
+    }
+    styleNo.set(g, n);
+    g.style = { ...STYLES[n], index: i };
     if (g.marker > 2 * drawn(g)) g.style.gray = DOT_GRAY + g.style.gray * 0.6;
   });
   // Names for the key; a second "blue" becomes "blue 2".

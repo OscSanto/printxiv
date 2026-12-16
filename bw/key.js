@@ -3,20 +3,7 @@
 
 import { hexToRgb, hueOf, hueGap, lightness, dist } from "./color.js";
 import { safe, wrap } from "./text.js";
-
-// Text colors used on many pages are link or citation colors, not chart colors.
-const linkColorCache = new WeakMap();
-function linkColors(colorWords) {
-  let set = linkColorCache.get(colorWords);
-  if (set) return set;
-  const pagesWith = new Map();
-  for (const runs of colorWords) for (const hex of new Set(runs.map(r => r.hex))) pagesWith.set(hex, (pagesWith.get(hex) || 0) + 1);
-  const limit = Math.max(3, colorWords.length * 0.3);
-  set = new Set([...pagesWith].filter(([, n]) => n > limit).map(([hex]) => hex));
-  linkColorCache.set(colorWords, set);
-  return set;
-}
-const LINKISH = /(https?:\/\/|www\.|@[\w-]+\.|\.(com|org|io|edu|net)\b)/i;
+import { linkColors, LINKISH } from "./color-words.js";
 // "2 2 . 8 ×" (each glyph placed on its own) becomes "22.8×"
 const unspace = t => (/^(\S ){2,}\S$/.test(t) ? t.replace(/ /g, "") : t);
 

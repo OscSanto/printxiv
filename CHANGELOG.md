@@ -5,6 +5,62 @@ decisions, why. Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
+### 2026-12-15
+
+#### Added: colored notes print gray; links and citations print black
+
+Authors color text to say something: red and green numbers in a table (worse, better), a red
+permission notice. In black & white that text printed black like everything else, so the hint
+was lost. Now colored text prints in 45% gray, except:
+
+- links and citations, which print black. A color counts as a link color when most of its text
+  sits inside clickable link boxes (hyperref). Papers with no clickable links fall back to the
+  old rule: a color used on over 30% of pages (at least 3) is a link color, since links run
+  through the whole paper and notes appear on a few pages.
+- text in a color that a chart on the same page is drawn in (axis labels, caption words), which
+  stays black and is explained by the color key.
+
+Pages with gray notes get the "Altered copy" notice. Checked on 8 papers: link colors were
+found in all 4 papers that color their links, with 100% of their text inside link boxes;
+gray notes appeared only on 2611.09501 pages 1 and 5 (Table 1's percentages) and 1706.03762
+page 1 (the red permission notice). Color output is unchanged.
+
+#### Changed: colored text alone no longer counts as an altered page
+
+In black & white, colored text (links, citations, colored numbers) prints black. That counted
+as a change, so a page whose only color was its links got the "Altered copy" notice: 110 of
+128 pages in 2612.14032 and 40 of 42 in 2612.23124, with no chart touched. The notice now
+appears only where colored drawings (lines, areas, markers) were restyled, which is what it
+warns about. The color key follows the same rule: on 2611.09501 page 5, red numbers in a table
+were listed in the key with the dash style of a red chart line from another page.
+
+Why: almost every paper has colored links, so the notice was on nearly every page and said
+nothing. Turning a link black loses nothing a reader needs on paper. Checked on 8 papers:
+notice pages went from 236 to 49, all of them pages with restyled charts, and no page has a
+key without the notice.
+
+#### Fixed: table borders and figure edges past the text were cut off
+
+Found on 2612.23153, Table S2: its right border sits 3 pt past the text, and the layout keeps
+only the width of the text (plus 8 pt), so the border was clipped away. The width kept now also
+covers lines, shapes and images (`layout/drawing-bounds.js`, from pdf.js's operator list). It
+skips what never shows or is not content: parts hidden by a clip, white boxes, and shapes almost
+as wide as the page (backgrounds and frames). Without the clip rule, chart lines drawn past the
+page edge in 2611.09501 made its text 27% smaller.
+
+Checked on 8 papers: only 2612.23153 changed (text 2% smaller, border kept). Reading a paper
+takes about 1.5 to 2 times as long (0.7 s became 1.4 s for 29 pages).
+
+#### Fixed: two chart colors on one page could get the same black & white style
+
+Found on 2612.22651, Fig. 3: "NV" (blue) and "CDEX-10" (green) both printed as solid black
+lines, with the same sample in the key. There are 8 styles, handed out in turn across the
+paper, so the 9th color got the 1st color's style. Now a color takes the next style in turn
+unless a color it shares a page with already has it; then it takes the first style free on all
+its pages. Colors still keep one style for the whole paper. Checked on 8 papers: papers with
+8 colors or fewer are byte-for-byte the same; the only pages left with a shared style have
+more than 8 colors drawn.
+
 ### 2026-12-14
 
 #### Changed: code split into app/, layout/ and bw/ folders, with comments

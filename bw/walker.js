@@ -10,6 +10,7 @@
 // env provides:
 //   grayFor(rgb, "fill"|"stroke")  the gray to print a color in
 //   styleFor(rgb, kind)            the color's style (kind: "line", "area", "marker", "text"), or null
+//   textGray(rgb)                  the gray to print colored text in (black, or gray for notes)
 //   pattern(style, scale, res)     the resource name of a hatch pattern for that style
 //   form(ref, state)               walk a form XObject (a drawing reused by reference) with this state
 
@@ -235,10 +236,13 @@ export function createConverter(doc, PDFLib) {
         path = null;
       }
 
-      // ---- colored text: print it black, then put the gray back ----
+      // ---- colored text: print it black (or gray, for notes), then put the fill gray back ----
       if (TEXT_OPS.has(op) && st.fill.n && isColored(st.fill.rgb)) {
-        const style = env.styleFor(st.fill.rgb, "text");
-        if (mode === "write" && style) { out.push(enc(" 0 g ")); suffix = ` ${fmt(env.grayFor(st.fill.rgb, "fill"))} g`; }
+        env.styleFor(st.fill.rgb, "text");
+        if (mode === "write") {
+          const gray = env.textGray(st.fill.rgb), back = env.grayFor(st.fill.rgb, "fill");
+          if (gray !== back) { out.push(enc(` ${fmt(gray)} g `)); suffix = ` ${fmt(back)} g`; }
+        }
       }
 
       // ---- copy the instruction (or its replacement) ----

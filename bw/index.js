@@ -28,7 +28,7 @@ export async function startBlackAndWhite(doc, PDFLib, contentRefsOf, { colorWord
   const { PDFName, PDFDict } = PDFLib;
   const ctx = doc.context;
   const N = PDFName.of;
-  const bw = convertToBlackAndWhite(doc, PDFLib, contentRefsOf);
+  const bw = convertToBlackAndWhite(doc, PDFLib, contentRefsOf, colorWords);
   const fonts = {
     regular: await doc.embedFont(PDFLib.StandardFonts.Helvetica),
     bold: await doc.embedFont(PDFLib.StandardFonts.HelveticaBold),

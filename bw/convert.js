@@ -4,32 +4,41 @@
 // Form XObjects (drawings that pages reuse by reference) are walked once and rewritten once.
 
 import { createConverter, newState } from "./walker.js";
-import { lum, isColored, dist, keyOf } from "./color.js";
+import { lum, isColored, dist, keyOf, hexToRgb } from "./color.js";
 import { buildStyles, SAME_COLOR, TILE, HATCH } from "./styles.js";
+import { linkColors } from "./color-words.js";
+
+// Colored text that is not a link and not part of a chart on its page (red and green numbers
+// in a table, a highlighted phrase) prints in this gray, so the reader sees it was marked.
+const NOTE_GRAY = 0.45;
 
 // contentRefsOf(pageNode): the page's content stream references (layout/pdf-helpers.js).
 // Returns:
 //   groups   the color groups (styles.js buildStyles)
 //   groupOf  rgb → its group, or null
-//   perPage  for each page, the chart color groups used on it
-//   changed  for each page, whether any color on it was changed
+//   perPage  for each page, the chart color groups drawn on it
+//   changed  for each page, whether colored drawings on it were restyled or notes printed gray
+//            (links and citations turning black alone do not count)
 //   pattern  (style, resources) → name of the style's hatch pattern, for drawing the key
-export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf) {
+// colorWords (from scanColorWords) tells links apart from notes; without it all colored text prints black.
+export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf, colorWords = null) {
   const { walk, openForm, readStream, look, N, ctx } = createConverter(doc, PDFLib);
   const { PDFDict } = PDFLib;
   const pages = doc.getPages();
 
   // ---------- pass 1: scan ----------
   const stats = new Map();                     // color key → use counts
-  const pageKeys = pages.map(() => new Set()); // color keys used on each page
-  const formKeys = new Map();                  // form ref → color keys used in it
+  // Colored text is not listed per page: key rows and the "Altered copy" notice follow
+  // colored drawings (and gray notes, marked in pass 2).
+  const pageKeys = pages.map(() => new Set()); // color keys drawn on each page (lines, areas, markers)
+  const formKeys = new Map();                  // form ref → color keys drawn in it
   let current = null;                          // the set being filled: a page's or a form's
   const record = (rgb, kind) => {
     const key = keyOf(rgb);
     let s = stats.get(key);
     if (!s) { s = { key, rgb, line: 0, area: 0, marker: 0, text: 0, total: 0 }; stats.set(key, s); }
     s[kind]++; s.total++;
-    current.add(key);
+    if (kind !== "text") current.add(key);
   };
   const scanEnv = {
     grayFor: () => 0,
@@ -60,10 +69,27 @@ export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf) {
   });
 
   // ---------- styles ----------
-  const groups = buildStyles(stats);
+  const groups = buildStyles(stats, pageKeys);
   const groupOfKey = new Map();
   for (const g of groups) for (const k of g.keys) groupOfKey.set(k, g);
   const groupOf = rgb => groupOfKey.get(keyOf(rgb)) || groups.find(g => dist(g.rgb, rgb) < SAME_COLOR) || null;
+
+  const perPage = pageKeys.map(keys => {
+    const set = new Set();
+    for (const k of keys) { const g = groupOfKey.get(k); if (g && g.style) set.add(g); }
+    return [...set];
+  });
+
+  // Note colors: colored text colors that are not link or citation colors.
+  const links = colorWords ? linkColors(colorWords) : new Set();
+  const notes = [];
+  for (const runs of colorWords || []) for (const r of runs) {
+    if (links.has(r.hex)) continue;
+    const rgb = hexToRgb(r.hex);
+    if (!notes.some(n => dist(n, rgb) < SAME_COLOR)) notes.push(rgb);
+  }
+  let pageNo = 0;                               // the page being written
+  const notePages = pages.map(() => false);     // pages with gray notes
 
   // ---------- pass 2: write ----------
   const patterns = new Map(); // pattern name → its registered stream
@@ -76,6 +102,15 @@ export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf) {
       return g.style.gray;
     },
     styleFor(rgb) { const g = groupOf(rgb); return g && g.style ? g.style : null; },
+    // Colored text prints black, except notes: gray, unless the color is drawn in a chart on
+    // this page (then the text labels that chart, and the key explains it).
+    textGray(rgb) {
+      if (!notes.some(n => dist(n, rgb) < SAME_COLOR)) return 0;
+      const g = groupOf(rgb);
+      if (g && perPage[pageNo].includes(g)) return 0;
+      notePages[pageNo] = true;
+      return NOTE_GRAY;
+    },
     // A tiling pattern for the style's hatch, sized so it prints at the same size whatever the
     // drawing's scale (sc). Made once per style and size, and added to `resources`.
     pattern(style, sc, resources) {
@@ -116,6 +151,7 @@ export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf) {
     },
   };
   pages.forEach((p, i) => {
+    pageNo = i;
     const st = newState();
     let res = p.node.Resources();
     if (!res) { res = ctx.obj({}); p.node.set(N("Resources"), res); }
@@ -129,11 +165,6 @@ export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf) {
     }
   });
 
-  const perPage = pageKeys.map(keys => {
-    const set = new Set();
-    for (const k of keys) { const g = groupOfKey.get(k); if (g && g.style) set.add(g); }
-    return [...set];
-  });
-  const changed = pageKeys.map(keys => keys.size > 0);
+  const changed = pageKeys.map((keys, i) => keys.size > 0 || notePages[i]);
   return { groups, groupOf, perPage, changed, pattern: (style, resources) => writeEnv.pattern(style, 1, resources) };
 }
