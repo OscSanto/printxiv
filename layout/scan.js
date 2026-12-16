@@ -2,6 +2,7 @@
 // to layoutForPrint as `scan` when only the settings change: reading is the slow part.
 
 import { textBoxes, pageTextLeft, findMargin } from "./text-geometry.js";
+import { drawingBoxes } from "./drawing-bounds.js";
 
 // Returns:
 //   pages        one entry per page: view (page box), text boxes, left edge, side stamp (margin)
@@ -17,7 +18,8 @@ export async function scanPdf(bytes, pdfjsLib, onProgress = () => {}) {
     onProgress(i, js.numPages);
     const p = await js.getPage(i);
     const boxes = textBoxes((await p.getTextContent()).items);
-    pages.push({ view: p.view, boxes, left: pageTextLeft(boxes, p.view) });
+    const drawn = await drawingBoxes(p, pdfjsLib.OPS);
+    pages.push({ view: p.view, boxes, drawn, left: pageTextLeft(boxes, p.view) });
     p.cleanup();
   }
   const meta = await js.getMetadata().catch(() => null);
@@ -35,6 +37,12 @@ export async function scanPdf(bytes, pdfjsLib, onProgress = () => {}) {
     const skip = new Set(p.margin ? p.margin.items : []);
     for (const b of p.boxes) {
       if (skip.has(b)) continue;
+      cropL = Math.min(cropL, b.x0);
+      cropR = Math.max(cropR, b.x1);
+    }
+    // Table borders and figure frames can stick out past the text; keep them too.
+    for (const b of p.drawn) {
+      if (p.margin && b.x1 <= p.margin.cut) continue; // part of the side stamp
       cropL = Math.min(cropL, b.x0);
       cropR = Math.max(cropR, b.x1);
     }
