@@ -3,7 +3,8 @@
 //
 //   scan.js          read text positions once per paper (pdf.js)
 //   text-geometry.js text boxes, the body's left edge, the vertical side stamp
-//   drawing-bounds.js where lines, shapes and images are drawn (so wide tables are not clipped)
+//   drawing-bounds.js where lines, shapes and images are drawn (so wide tables are not clipped),
+//                     and text a clip hides (so it does not widen the column)
 //   print-layout.js  move each page onto the sheet (pdf-lib)
 //   notes-paper.js   draw the notes column (blank, lined or dot grid)
 //   pdf-helpers.js   small helpers for pdf-lib objects

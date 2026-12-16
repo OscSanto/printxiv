@@ -5,6 +5,31 @@ decisions, why. Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
+### 2026-12-16
+
+#### Fixed: dotted black & white fills were blank in Firefox
+
+One of the 8 black & white styles fills areas with dots. Each dot was a zero-length line with
+round caps; the PDF spec says that paints a dot, and Poppler draws it, but pdf.js (Firefox's PDF
+viewer) draws nothing. Bars and areas with that style came out empty, losing the data: on
+2612.25082 page 15 the blue bars and violins vanished. Each dot is now a small filled square,
+which every viewer draws. Found on 6 of 18 test papers, e.g. 1706.03762 pages 13 to 15.
+
+#### Fixed: hidden text in a trimmed figure shrank the whole paper
+
+Found on 2612.25145, page 3: Figure 2 was trimmed from a bigger PDF and its cut-off labels are
+still in the file, hidden by a clip, some past the page edge. They counted as text, so the width
+kept ran from x 0.7 to 614 (wider than the page) and every page printed smaller: 10 pt text at
+5.8 pt on A4. `layout/drawing-bounds.js` now also follows where text is drawn and reports the
+pieces fully outside the clip; the scan drops the text items they cover. Each hidden piece
+matches one item (same baseline and height), so a shown copy of a label drawn on the same spot
+as a hidden one is kept. Now 6.7 pt.
+
+Also fixed: drawings inside a form with no bounding box (pdf.js gives none for transparency
+groups) were treated as clipped away. Checked on 18 papers: only 2612.25145 changed width; text
+dropped as hidden is in 5 papers, all of it checked by eye to be on empty space or under a
+shown copy.
+
 ### 2026-12-15
 
 #### Added: colored notes print gray; links and citations print black

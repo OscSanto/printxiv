@@ -29,7 +29,8 @@ export const HATCH = {
   cross: "0 0 m 6 6 l -1 5 m 1 7 l 5 -1 m 7 1 l 0 6 m 6 0 l -1 1 m 1 -1 l 5 7 m 7 5 l S",
   horiz: "0 3 m 6 3 l S",
   vert: "3 0 m 3 6 l S",
-  dots: "1.3 w 1 J 3 3 m 3 3 l S",
+  // A filled square, not a zero-length round-capped line: pdf.js (Firefox) draws no dot for those.
+  dots: "0 g 2.3 2.3 1.4 1.4 re f",
   grid: "0 3 m 6 3 l 3 0 m 3 6 l S",
   dense: "0 0 m 6 6 l -3 3 m 3 9 l 3 -3 m 9 3 l S",
 };

@@ -4,6 +4,40 @@
 import { textBoxes, pageTextLeft, findMargin } from "./text-geometry.js";
 import { drawingBoxes } from "./drawing-bounds.js";
 
+// Drop the text a clip hides. pdf.js reports text as items; drawingBoxes reports the hidden
+// pieces (an item can be several pieces, like "μ" then a subscript "z"). Each piece goes to the
+// one item that matches it best: same baseline, about the same height, overlapping. An item is
+// hidden when its pieces cover most of it. (Figures can draw a label twice, once hidden and once
+// shown, on almost the same spot: matching each piece to one item keeps the shown copy.)
+// Only normal (not turned) text is checked; turned text is always kept.
+function dropHidden(boxes, hidden) {
+  const spans = new Map(); // item → [[x0, x1], ...] covered by its hidden pieces
+  for (const h of hidden) {
+    const hh = h.y1 - h.y0, base = h.y0 + 0.2 * hh; // drawingBoxes puts the baseline 1/5 up
+    let best = null, bestScore = Infinity;
+    for (const b of boxes) {
+      const bh = b.y1 - b.y0;
+      if (b.dir !== "h" || b.x1 <= b.x0 || bh <= 0) continue;
+      if (Math.abs(base - b.y0) > 0.4 * bh || hh > 1.6 * bh || hh < 0.6 * bh) continue;
+      if (Math.min(h.x1, b.x1) <= Math.max(h.x0, b.x0)) continue;
+      const score = Math.abs(base - b.y0) + Math.abs(Math.max(h.x0, b.x0) - h.x0) + Math.abs(hh - bh);
+      if (score < bestScore) { best = b; bestScore = score; }
+    }
+    if (best) {
+      if (!spans.has(best)) spans.set(best, []);
+      spans.get(best).push([Math.max(h.x0, best.x0), Math.min(h.x1, best.x1)]);
+    }
+  }
+  return boxes.filter(b => {
+    const s = spans.get(b);
+    if (!s) return true;
+    s.sort((p, q) => p[0] - q[0]);
+    let covered = 0, end = -Infinity;
+    for (const [x0, x1] of s) { covered += Math.max(0, x1 - Math.max(x0, end)); end = Math.max(end, x1); }
+    return covered < 0.7 * (b.x1 - b.x0);
+  });
+}
+
 // Returns:
 //   pages        one entry per page: view (page box), text boxes, left edge, side stamp (margin)
 //   docLeft      the body's left edge for the whole paper (median over pages)
@@ -17,8 +51,9 @@ export async function scanPdf(bytes, pdfjsLib, onProgress = () => {}) {
   for (let i = 1; i <= js.numPages; i++) {
     onProgress(i, js.numPages);
     const p = await js.getPage(i);
-    const boxes = textBoxes((await p.getTextContent()).items);
-    const drawn = await drawingBoxes(p, pdfjsLib.OPS);
+    const { drawn, hidden } = await drawingBoxes(p, pdfjsLib.OPS);
+    // Text a clip hides (cut-off labels of a trimmed figure) does not count.
+    const boxes = dropHidden(textBoxes((await p.getTextContent()).items), hidden);
     pages.push({ view: p.view, boxes, drawn, left: pageTextLeft(boxes, p.view) });
     p.cleanup();
   }
