@@ -83,4 +83,5 @@ Then open http://localhost:8080/abs/2611.09501. The code is in three folders: [a
 
 ---
 
+<sub>© 2026 OscSanto. All rights reserved; see [LICENSE](LICENSE). Issues and pull requests are welcome.</sub><br>
 <sub>Built with [pdf.js](https://mozilla.github.io/pdf.js/) (Apache-2.0) and [pdf-lib](https://pdf-lib.js.org/) (MIT); their licenses are in [lib/](lib/). Not affiliated with arXiv.</sub>

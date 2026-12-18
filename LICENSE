@@ -1,0 +1,15 @@
+Copyright (c) 2026 OscSanto. All rights reserved.
+
+The source code, design and name of printxiv are the property of the
+copyright holder. You may view this repository and fork it on GitHub, as
+GitHub's Terms of Service allow, in order to open issues and submit pull
+requests. You may not copy, modify, distribute, host or publish this
+software, in whole or in part, without written permission from the
+copyright holder.
+
+By submitting a pull request, you agree that the owner may use your
+contribution under any terms.
+
+The bundled third-party libraries in lib/ are not covered by this notice.
+They keep their own licenses: pdf.js (Apache-2.0, lib/LICENSE-pdfjs.txt)
+and pdf-lib (MIT, lib/LICENSE-pdf-lib.md).
