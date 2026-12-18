@@ -35,13 +35,9 @@ The page is not turned into a picture. Text stays sharp and selectable, and link
 
 ## How it works
 
-```mermaid
-flowchart LR
-  A["printxiv.org/abs/ID"] --> B["Your browser downloads<br/>the PDF from arXiv"]
-  B --> C["pdf.js finds<br/>where the text is"]
-  C --> D["pdf-lib moves each page<br/>onto the sheet"]
-  D --> E["Print or Download"]
-```
+<p align="center">
+  <img src="docs/images/how-it-works.png" width="880" alt="Flowchart: printxiv.org/abs/ID, then your browser downloads the PDF from arXiv, then pdf.js finds where the text is, then pdf-lib moves each page onto the sheet, then Print or Download.">
+</p>
 
 Everything happens in your browser. arXiv lets other websites download its PDFs, so the paper comes straight from arXiv to you. Nothing is uploaded, and the site is only static files, so free hosting is enough.
 
@@ -55,13 +51,9 @@ The text is read once per paper. After that, moving the notes slider or changing
 
 Charts that only make sense in color become unreadable on a black-and-white printer. printxiv gives each chart color its own dash pattern for lines and hatch pattern for bars, and uses that style everywhere in the paper. A key at the bottom of the notes column says which colored words go with which pattern.
 
-```mermaid
-flowchart LR
-  A["Read every page's<br/>drawing instructions"] --> B["Count each color:<br/>line, bar, dot or text"]
-  B --> C["Give each chart color<br/>a dash, hatch and gray"]
-  C --> D["Rewrite the drawing:<br/>patterns and black text"]
-  D --> E["Add the key and an<br/>'Altered copy' notice"]
-```
+<p align="center">
+  <img src="docs/images/black-and-white-steps.png" width="880" alt="Flowchart: read every page's drawing instructions, then count each color as line, bar, dot or text, then give each chart color a dash, hatch and gray, then rewrite the drawing with patterns and black text, then add the key and an 'Altered copy' notice.">
+</p>
 
 Matching colors to words is a best guess, so every changed page is marked "Altered copy, not the original". Photos and heatmaps get no patterns; they are only shown in gray, as the printer will print them.
 
