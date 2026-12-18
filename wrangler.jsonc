@@ -1,0 +1,8 @@
+// Cloudflare Worker that serves this folder as static files (no server code).
+{
+  "name": "printxiv",
+  "compatibility_date": "2026-12-16",
+  "assets": {
+    "directory": "."
+  }
+}

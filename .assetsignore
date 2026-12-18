@@ -1,0 +1,13 @@
+# Files in the repo that are not part of the website. Will not be served by cloudflare pages Workers
+.git
+.gitignore
+.assetsignore
+.wrangler
+node_modules
+wrangler.jsonc
+dev-server.mjs
+README.md
+CHANGELOG.md
+docs
+reports
+research_notes

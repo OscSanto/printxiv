@@ -1,3 +1,7 @@
 # Research notes and reports (local only)
 research_notes/
 reports/
+
+# Wrangler (Cloudflare) local files
+.wrangler/
+node_modules/

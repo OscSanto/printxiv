@@ -1,3 +1,4 @@
-# Cloudflare Pages / Netlify: every paper address serves the app.
-/abs/*  /index.html  200
-/pdf/*  /index.html  200
+# Every paper address serves the app (index.html, at /).
+# The target is "/" because Cloudflare Workers reject "/index.html" here as a loop.
+/abs/*  /  200
+/pdf/*  /  200
