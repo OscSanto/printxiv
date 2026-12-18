@@ -5,6 +5,29 @@ decisions, why. Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
+### 2026-12-18
+
+#### Added: black & white prints color scales as gray
+
+Heat maps, contour maps and shaded tables use many shades of one or two colors to show amounts.
+Black & white gave each shade its own unrelated hatch, so a contour map became a patchwork
+(2612.24901 page 33) and shaded table cells were hatched through their numbers. `bw/scales.js`
+now finds these scales from the colors on each page: shades that get darker in small, even steps,
+with smoothly drifting hue. On that page they print as gray of the same lightness, so the order
+from light to dark survives. On a red-white-blue scale, dark red and dark blue have the same
+lightness, so the red side also gets light hatching, which keeps the sign visible.
+
+Decided per page, because a color can be part of a scale on one page and a category on another
+(2612.24901 page 26 uses two of a scale's blues as line colors). Scale colors keep their place in
+the style order, so no other color changes style and pages without a scale print exactly as before.
+Category colors with light tints of their own (corner plots, 2612.25082 pages 3 and 13) are not a
+scale: their hue jumps between models, or two models are different but not opposite hues.
+
+Checked on 38 papers: 10 scale pages found, no false positives, every other page unchanged.
+Known misses, which print as before: scales whose middle is plain gray (2612.14460 page 2: only
+the yellow half is found), the red half of 2612.24901 page 36, and orange table cells on
+2612.12087 page 8. Heat maps stored as pictures are not touched, as before.
+
 ### 2026-12-16
 
 #### Fixed: dotted black & white fills were blank in Firefox

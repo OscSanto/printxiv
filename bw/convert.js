@@ -74,9 +74,9 @@ export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf, colorWords = 
   for (const g of groups) for (const k of g.keys) groupOfKey.set(k, g);
   const groupOf = rgb => groupOfKey.get(keyOf(rgb)) || groups.find(g => dist(g.rgb, rgb) < SAME_COLOR) || null;
 
-  const perPage = pageKeys.map(keys => {
+  const perPage = pageKeys.map((keys, i) => {
     const set = new Set();
-    for (const k of keys) { const g = groupOfKey.get(k); if (g && g.style) set.add(g); }
+    for (const k of keys) { const g = groupOfKey.get(k); if (g && g.style && !g.scaleOn?.has(i)) set.add(g); }
     return [...set];
   });
 
@@ -98,10 +98,15 @@ export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf, colorWords = 
     grayFor(rgb, which) {
       if (!isColored(rgb)) return lum(rgb);
       const g = groupOf(rgb);
+      if (g && g.scaleOn?.has(pageNo)) return g.scaleGray; // part of a color scale on this page
       if (!g || !g.style) return which === "fill" ? 0 : lum(rgb); // text-only colors print black
       return g.style.gray;
     },
-    styleFor(rgb) { const g = groupOf(rgb); return g && g.style ? g.style : null; },
+    styleFor(rgb) {
+      const g = groupOf(rgb);
+      if (g && g.scaleOn?.has(pageNo)) return g.scaleStyle || null;
+      return g && g.style ? g.style : null;
+    },
     // Colored text prints black, except notes: gray, unless the color is drawn in a chart on
     // this page (then the text labels that chart, and the key explains it).
     textGray(rgb) {
@@ -119,7 +124,9 @@ export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf, colorWords = 
       const name = `PXH${style.index}_${Math.round(k * 100)}`;
       let ref = patterns.get(name);
       if (!ref) {
-        const body = `${style.bg} g 0 0 ${TILE} ${TILE} re f 0 G 0.45 w ${HATCH[style.hatch]}`;
+        // Scale hatching is thinner, and white on dark grays, so the gray still shows.
+        const ink = style.scale && style.bg < 0.45 ? 1 : 0, width = style.scale ? 0.3 : 0.45;
+        const body = `${style.bg} g 0 0 ${TILE} ${TILE} re f ${ink} G ${width} w ${HATCH[style.hatch]}`;
         ref = ctx.register(ctx.stream(body, {
           Type: "Pattern", PatternType: 1, PaintType: 1, TilingType: 1,
           BBox: [0, 0, TILE, TILE], XStep: TILE, YStep: TILE, Resources: {},

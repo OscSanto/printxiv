@@ -6,6 +6,7 @@
 //
 //   color.js       color math and color names
 //   styles.js      the dash / gray / hatch styles, and grouping near-identical colors
+//   scales.js      finds color scales (heat maps, shaded tables) on a page; they print as gray
 //   tokenizer.js   reads PDF drawing instructions into tokens
 //   walker.js      walks drawing instructions, tracking colors, and rewrites them
 //   convert.js     the two passes over a document: collect colors, then rewrite

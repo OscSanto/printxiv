@@ -1,13 +1,15 @@
 // The black-and-white styles, and how chart colors are given one.
 //
 // Each chart color keeps one style across the whole paper. Colors share a style only if
-// the paper has more than 8 and they never appear on the same page.
+// the paper has more than 8 and they never appear on the same page. The exception: on a page
+// where a color is part of a color scale, it prints as gray instead (scales.js).
 //   dash   the dash pattern for lines in that color (null = solid)
 //   gray   the gray those lines and small markers print in (0 = black)
 //   hatch  the hatch pattern for bars and filled areas (see HATCH)
 //   bg     the gray behind the hatch lines (1 = white)
 
 import { dist, colorName } from "./color.js";
+import { findScales, lab } from "./scales.js";
 
 export const STYLES = [
   { dash: null,                  gray: 0,    hatch: "diag",    bg: 1 },
@@ -87,5 +89,22 @@ export function buildStyles(stats, pageKeys = []) {
     names.set(name, seen + 1);
     g.name = seen ? `${name} ${seen + 1}` : name;
   }
+  // Color scales (scales.js), decided page by page: a color can be a scale on one page and a
+  // category on another. g.scaleOn: the pages where it is part of a scale; there it prints as
+  // gray of the same lightness instead of its style, and the key leaves it out. It keeps its style
+  // for its other pages, and its place in the style order, so no other color changes style.
+  // On the red side of a red-white-blue scale the gray gets light hatching (g.scaleStyle), so
+  // dark red and dark blue, which have the same lightness, still look different.
+  let warmNo = 0;
+  pageKeys.forEach((keys, i) => {
+    const onPage = [...new Set([...keys].map(k => groupOfKey.get(k)).filter(g => g && drawn(g) + g.marker > 0))];
+    for (const s of findScales(onPage.map(g => ({ id: g, rgb: g.rgb })))) for (const g of s.ids) {
+      (g.scaleOn ??= new Set()).add(i);
+      g.scaleGray = Math.round(lab(g.rgb)[0]) / 100;
+      if (s.twoSided && s.warm.has(g) && !g.scaleStyle) {
+        g.scaleStyle = { dash: null, gray: g.scaleGray, hatch: "back", bg: Math.max(0.15, g.scaleGray), index: `s${warmNo++}`, scale: true };
+      }
+    }
+  });
   return groups;
 }
