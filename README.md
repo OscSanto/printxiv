@@ -33,6 +33,24 @@ arXiv papers have wide white margins and a sideways stamp down the left edge. pr
 
 The page is not turned into a picture. Text stays sharp and selectable, and links still work.
 
+## Black & white printing
+
+<p align="center">
+  <img src="docs/images/black-and-white.png" width="880" alt="The same page in color and in black and white. In black and white the three chart lines are solid, dashed and dotted, the bars are hatched, the colored words in the caption print black, and a key in the notes column says which color became which pattern.">
+</p>
+
+<p align="center">Charts that only make sense in color become unreadable on a black-and-white printer.</p>
+
+printxiv gives each chart color its own dash pattern for lines and hatch pattern for bars, and uses that style everywhere in the paper. A key at the bottom of the notes column says which colored words go with which pattern.
+
+Heat maps, contour maps and shaded tables use shades of color to show amounts, so they print as gray from light to dark instead. On a red-white-blue scale the red side also gets light hatching, so dark red and dark blue, which would print as the same gray, stay apart.
+
+<p align="center">
+  <img src="docs/images/heat-map.png" width="880" alt="A red-white-blue heat map in color and in black and white. In black and white the shades become grays from light to dark, the red regions also get light diagonal hatching, and the color bar matches.">
+</p>
+
+Matching colors to words is a best guess, so every changed page is marked "Altered copy, not the original". Photos, and heat maps stored as pictures, are left as they are; the printer prints them in gray.
+
 ## How it works
 
 <p align="center">
@@ -42,20 +60,6 @@ The page is not turned into a picture. Text stays sharp and selectable, and link
 Everything happens in your browser. arXiv lets other websites download its PDFs, so the paper comes straight from arXiv to you. Nothing is uploaded, and the site is only static files, so free hosting is enough.
 
 The text is read once per paper. After that, moving the notes slider or changing the paper style only redoes the layout, which takes a moment.
-
-## Black & white printing
-
-<p align="center">
-  <img src="docs/images/black-and-white.png" width="880" alt="The same page in color and in black and white. In black and white the three chart lines are solid, dashed and dotted, the bars are hatched, the colored words in the caption print black, and a key in the notes column says which color became which pattern.">
-</p>
-
-Charts that only make sense in color become unreadable on a black-and-white printer. printxiv gives each chart color its own dash pattern for lines and hatch pattern for bars, and uses that style everywhere in the paper. A key at the bottom of the notes column says which colored words go with which pattern.
-
-<p align="center">
-  <img src="docs/images/black-and-white-steps.png" width="880" alt="Flowchart: read every page's drawing instructions, then count each color as line, bar, dot or text, then give each chart color a dash, hatch and gray, then rewrite the drawing with patterns and black text, then add the key and an 'Altered copy' notice.">
-</p>
-
-Matching colors to words is a best guess, so every changed page is marked "Altered copy, not the original". Photos and heatmaps get no patterns; they are only shown in gray, as the printer will print them.
 
 ## Something looks wrong?
 

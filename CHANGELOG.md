@@ -7,6 +7,26 @@ decisions, why. Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### 2026-12-18
 
+#### Fixed: coarse heat maps and scales with a pale middle were missed
+
+Two gaps in the color-scale finder (`bw/scales.js`, entry below). A red-white-blue scale needed
+16+ shades and a one-sided one 8+, because the step limit was set from finely shaded papers;
+common 11-level maps came out as a hatch patchwork. And the palest middle shades of a
+red-white-blue scale are nearly gray, so they are not counted as colors: the scale split into
+two halves, each found alone or not at all, and the red side never got its hatching (2612.23445
+page 12, 2612.24901 page 36). A blue-gray-yellow scale (2612.14460 page 2) split the same way.
+
+The step limit now fits 11-level red-white-blue (7-level one-hue) scales. Shades are sorted into
+hue families instead of following the paths out from the palest shade, which broke when that
+shade belonged to the other side. A found scale is joined with a run of opposite-hue shades that
+also starts near white (two-sided) or carries on where it ends (through gray). Near-white red
+tints are not hatched, so the pale middle stays plain.
+
+Fewer than 11 levels of red-white-blue is still not found: each side then has 3 to 4 shades, the
+same as a corner plot with one red and one blue model. Checked on 48 papers: 5 pages change
+(the 3 split scales, 2612.12087 page 8 whose orange cells are now found, and icon tints on
+2612.11425 page 3 that print gray instead of hatched); every other page is unchanged.
+
 #### Added: black & white prints color scales as gray
 
 Heat maps, contour maps and shaded tables use many shades of one or two colors to show amounts.
