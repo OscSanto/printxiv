@@ -39,11 +39,19 @@ The page is not turned into a picture. Text stays sharp and selectable, and link
   <img src="docs/images/black-and-white.png" width="880" alt="The same page in color and in black and white. In black and white the three chart lines are solid, dashed and dotted, the bars are hatched, the colored words in the caption print black, and a key in the notes column says which color became which pattern.">
 </p>
 
-<p align="center">Charts that only make sense in color become unreadable on a black-and-white printer.</p>
+<p align="center">Colored pages and charts become unreadable on a black-and-white printer.</p>
 
-printxiv gives each chart color its own dash pattern for lines and hatch pattern for bars, and uses that style everywhere in the paper. A key at the bottom of the notes column says which colored words go with which pattern.
+printxiv turns each chart color into a pattern that prints in black and white:
 
-Heat maps, contour maps and shaded tables use shades of color to show amounts, so they print as gray from light to dark instead. On a red-white-blue scale the red side also gets light hatching, so dark red and dark blue, which would print as the same gray, stay apart.
+- **Lines** get their own dash pattern: solid, dashed, dotted.
+- **Bars and filled areas** get their own hatch pattern.
+- **One style per color:** a color keeps the same pattern everywhere in the paper.
+- **A key** at the bottom of the notes column says which colored words go with which pattern.
+
+Heat maps, contour maps and shaded tables show amounts with shades of color, so they get gray instead of patterns:
+
+- **Light to dark:** each shade prints as the gray of the same lightness, so the order is kept.
+- **Red-white-blue scales:** the red side also gets light hatching, so dark red and dark blue, which would print as the same gray, stay apart.
 
 <p align="center">
   <img src="docs/images/heat-map.png" width="880" alt="A red-white-blue heat map in color and in black and white. In black and white the shades become grays from light to dark, the red regions also get light diagonal hatching, and the color bar matches.">
