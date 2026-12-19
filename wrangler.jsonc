@@ -9,6 +9,7 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [
-    { "pattern": "printxiv.org", "custom_domain": true }
+    { "pattern": "printxiv.org", "custom_domain": true },
+    { "pattern": "www.printxiv.org", "custom_domain": true }
   ]
 }
