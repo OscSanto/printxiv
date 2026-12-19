@@ -8,11 +8,15 @@
 <p align="center"><em>Print any arXiv paper with room for notes.</em></p>
 
 <p align="center">
+  <img src="docs/images/demo.gif" width="800" alt="Demo: the address arxiv.org becomes printxiv.org, the page moves left to make room for a notes column and a slider sets its width, the notes paper switches between blank, lined and dot grid, then color charts (lines, bars, heat map, stacked area, pie, and eight more at once) turn into black-and-white dashes, grays and hatching.">
+</p>
+
+<p align="center">
   <img src="docs/images/before-after.png" width="880" alt="A paper page as it comes from arXiv, with wide white margins and a vertical stamp on the left, next to the same page from printxiv: text scaled up and moved left, the stamp laid flat at the bottom, and a lined notes column on the right.">
 </p>
 
 <p align="center">
-  <sub>Sample page made for this README, not a real paper.</sub>
+  <sub>Sample pages and charts made for this README, not real papers.</sub>
 </p>
 
 ---
