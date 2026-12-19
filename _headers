@@ -1,0 +1,5 @@
+# Paper pages are the app plus someone else's paper: keep them out of search results.
+/abs/*
+  X-Robots-Tag: noindex
+/pdf/*
+  X-Robots-Tag: noindex
