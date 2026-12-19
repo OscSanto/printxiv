@@ -12,6 +12,22 @@ import { linkColors } from "./color-words.js";
 // in a table, a highlighted phrase) prints in this gray, so the reader sees it was marked.
 const NOTE_GRAY = 0.45;
 
+// A color with white text on its shapes (flowchart boxes, bars with white numbers) prints
+// solid on that page, not hatched, in its gray kept within these bounds: dark enough for
+// the white text, light enough to save ink. All its shapes on the page do, so its legend
+// boxes still match.
+const SOLID_GRAY = [0.25, 0.45];
+
+// Whether point [x, y] is inside an outline (lists of corner points), counting crossings.
+function inside(x, y, outline) {
+  let odd = false;
+  for (const part of outline) for (let i = 0, j = part.length - 1; i < part.length; j = i++) {
+    const [xi, yi] = part[i], [xj, yj] = part[j];
+    if ((yi > y) !== (yj > y) && x < xj + ((y - yj) * (xi - xj)) / (yi - yj)) odd = !odd;
+  }
+  return odd;
+}
+
 // contentRefsOf(pageNode): the page's content stream references (layout/pdf-helpers.js).
 // Returns:
 //   groups   the color groups (styles.js buildStyles)
@@ -33,6 +49,9 @@ export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf, colorWords = 
   const pageKeys = pages.map(() => new Set()); // color keys drawn on each page (lines, areas, markers)
   const formKeys = new Map();                  // form ref → color keys drawn in it
   let current = null;                          // the set being filled: a page's or a form's
+  let scanPage = 0;                            // the page being scanned
+  const painted = pages.map(() => []);         // what was painted on each page, in order: { box, rgb, outline }
+  const solidRgb = pages.map(() => []);        // colors with white text on them, on each page
   const record = (rgb, kind) => {
     const key = keyOf(rgb);
     let s = stats.get(key);
@@ -44,6 +63,15 @@ export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf, colorWords = 
     grayFor: () => 0,
     styleFor: (rgb, kind) => { record(rgb, kind); return null; },
     pattern: () => "",
+    area(box, rgb, hatch, outline) { painted[scanPage].push({ box, rgb: hatch ? rgb : null, outline }); return null; },
+    // White text: if the last thing painted under it is a shape that would be hatched, its color prints solid.
+    lightText([x, y]) {
+      const list = painted[scanPage];
+      for (let k = list.length - 1; k >= 0; k--) {
+        const { box: [x0, y0, x1, y1], outline } = list[k];
+        if (x > x0 && x < x1 && y > y0 && y < y1 && (!outline || inside(x, y, outline))) { if (list[k].rgb) solidRgb[scanPage].push(list[k].rgb); return; }
+      }
+    },
     form(ref, st) {
       // A form used again adds the colors already found in it to this page.
       const k = ref.toString();
@@ -60,6 +88,7 @@ export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf, colorWords = 
   const pageStreams = pages.map(p => contentRefsOf(p.node));
   pages.forEach((p, i) => {
     current = pageKeys[i];
+    scanPage = i;
     const st = newState();
     const res = p.node.Resources();
     for (const ref of pageStreams[i]) {
@@ -79,6 +108,7 @@ export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf, colorWords = 
     for (const k of keys) { const g = groupOfKey.get(k); if (g && g.style && !g.scaleOn?.has(i)) set.add(g); }
     return [...set];
   });
+  const solidOn = solidRgb.map(list => new Set(list.map(groupOf)));
 
   // Note colors: colored text colors that are not link or citation colors.
   const links = colorWords ? linkColors(colorWords) : new Set();
@@ -101,6 +131,13 @@ export function convertToBlackAndWhite(doc, PDFLib, contentRefsOf, colorWords = 
       if (g && g.scaleOn?.has(pageNo)) return g.scaleGray; // part of a color scale on this page
       if (!g || !g.style) return which === "fill" ? 0 : lum(rgb); // text-only colors print black
       return g.style.gray;
+    },
+    // A solid gray for a shape whose color has white text on it on this page, or null to hatch
+    // it as usual. Color scales already print solid gray, so they keep their gray.
+    area(box, rgb) {
+      const g = groupOf(rgb);
+      if (!g || !g.style || !solidOn[pageNo].has(g) || g.scaleOn?.has(pageNo)) return null;
+      return Math.min(SOLID_GRAY[1], Math.max(SOLID_GRAY[0], g.style.gray));
     },
     styleFor(rgb) {
       const g = groupOf(rgb);

@@ -13,9 +13,15 @@
 //   textGray(rgb)                  the gray to print colored text in (black, or gray for notes)
 //   pattern(style, scale, res)     the resource name of a hatch pattern for that style
 //   form(ref, state)               walk a form XObject (a drawing reused by reference) with this state
+//   area(box, rgb, hatch, outline) scan: something was painted over this box on the page: a filled
+//                                  shape (rgb null if its color is unknown) or a picture; hatch: it
+//                                  is a colored shape that would be hatched; outline: the shape's
+//                                  corner points on the page, one list per part (null for pictures)
+//                                  write (hatched shapes only): a gray to fill it with instead, or null
+//   lightText(point)               scan: white or near-white text starts at this point on the page
 
 import { tokens, skipInlineImage } from "./tokenizer.js";
-import { isColored, cmyk2rgb } from "./color.js";
+import { isColored, cmyk2rgb, lum } from "./color.js";
 
 // Size limits, in points on the original page.
 const MIN_HATCH = 7;   // filled shapes smaller than this count as markers: solid gray
@@ -29,6 +35,7 @@ const STROKE_OPS = new Set(["S", "s", "B", "B*", "b", "b*"]);                   
 const FILL_OPS = new Set(["f", "F", "f*", "B", "B*", "b", "b*"]);                // paint it: fill
 const PAINT_OPS = new Set(["S", "s", "f", "F", "f*", "B", "B*", "b", "b*", "n"]); // any path end
 const TEXT_OPS = new Set(["Tj", "TJ", "'", '"']);                                // show text
+const LIGHT_TEXT = 0.75; // gray text at least this light (white labels) needs a solid fill behind it
 
 // Matrix product m × n, for PDF's 6-number matrices [a b c d e f].
 const mul = (m, n) => [
@@ -36,6 +43,14 @@ const mul = (m, n) => [
   m[2] * n[0] + m[3] * n[2], m[2] * n[1] + m[3] * n[3],
   m[4] * n[0] + m[5] * n[2] + n[4], m[4] * n[1] + m[5] * n[3] + n[5],
 ];
+// A point [x, y] moved by matrix m.
+const apply = (m, [x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+// The page-space box [x0, y0, x1, y1] around a box drawn with matrix m.
+function pageBox(m, x0, y0, x1, y1) {
+  const c = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(p => apply(m, p));
+  const xs = c.map(p => p[0]), ys = c.map(p => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
 // How much a matrix scales lengths (on average over both directions).
 const scaleOf = m => Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1;
 const fmt = n => String(+n.toFixed(4));
@@ -47,6 +62,7 @@ export function newState() {
     ctm: [1, 0, 0, 1, 0, 0],
     fill: { n: 1, rgb: [0, 0, 0] }, stroke: { n: 1, rgb: [0, 0, 0] }, // n = components, 0 = not convertible
     dash: "[] 0",
+    fontSize: 0, leading: 0, render: 0, // text state: Tf size, TL, Tr
   };
 }
 const cloneState = s => ({ ...s, ctm: s.ctm.slice(), fill: { ...s.fill }, stroke: { ...s.stroke } });
@@ -98,6 +114,7 @@ export function createConverter(doc, PDFLib) {
     let lastEnd = 0;  // end of the last byte copied to out
     let opStart = null, ops = []; // start byte and operands of the operator being read
     let path = null;  // the path being built: its bounding box, length and shape
+    let tm = [1, 0, 0, 1, 0, 0], tlm = tm; // text matrix and text line matrix (set by BT, Tm, Td...)
     const arr = [];   // open [ or << collections
     const push = (chunkEnd, from = lastEnd) => { if (mode === "write") out.push(bytes.subarray(from, chunkEnd)); };
 
@@ -131,6 +148,7 @@ export function createConverter(doc, PDFLib) {
         const sub = tokens(bytes.subarray(k));
         for (let x = sub.next(); !x.done; x = sub.next()) if (x.value.t === "op" && x.value.v === "ID") { k += x.value.e + 1; break; }
         const end = skipInlineImage(bytes, k);
+        if (mode === "scan") env.area(pageBox(st.ctm, 0, 0, 1, 1), null, false, null);
         push(end);
         const rest = walk(bytes.subarray(end), resources, st, mode, env, stack);
         return mode === "write" ? concat([...out, rest]) : null;
@@ -142,6 +160,18 @@ export function createConverter(doc, PDFLib) {
         case "Q": if (stack.length) Object.assign(st, stack.pop()); break;
         case "cm": { const v = nums(); if (v.length === 6) st.ctm = mul(v, st.ctm); break; }
         case "d": { if (ops[0] && ops[0].t === "arr") st.dash = String.fromCharCode(...bytes.subarray(s, t.s)).trim(); break; }
+        // Text position, only to know where white text sits (see lightText below).
+        case "BT": tm = tlm = [1, 0, 0, 1, 0, 0]; break;
+        case "Tm": { const v = nums(); if (v.length === 6) tm = tlm = v; break; }
+        case "Td": case "TD": {
+          const v = nums();
+          if (v.length === 2) { tm = tlm = mul([1, 0, 0, 1, v[0], v[1]], tlm); if (op === "TD") st.leading = -v[1]; }
+          break;
+        }
+        case "T*": case "'": case '"': tm = tlm = mul([1, 0, 0, 1, 0, -st.leading], tlm); break;
+        case "TL": { const v = nums(); if (v.length === 1) st.leading = v[0]; break; }
+        case "Tf": { const v = nums(); if (v.length === 1) st.fontSize = v[0]; break; }
+        case "Tr": { const v = nums(); if (v.length === 1) st.render = v[0]; break; }
         // Device colors (gray, RGB, CMYK): remember the color; in write mode, swap it for its gray.
         case "g": case "G": case "rg": case "RG": case "k": case "K": {
           const v = nums();
@@ -180,7 +210,10 @@ export function createConverter(doc, PDFLib) {
           const name = ops[0] && ops[0].t === "name" ? ops[0].v : null;
           const xo = name && resources && look(resources.get(N("XObject")));
           const ref = xo instanceof PDFDict ? xo.get(N(name)) : null;
-          if (ref instanceof PDFRef) env.form(ref, cloneState(st));
+          if (!(ref instanceof PDFRef)) break;
+          // A picture covers its unit square; white text on it is not on what lies underneath.
+          if (mode === "scan" && look(look(ref)?.dict?.get(N("Subtype")))?.asString?.() === "/Image") env.area(pageBox(st.ctm, 0, 0, 1, 1), null, false, null);
+          else env.form(ref, cloneState(st));
           break;
         }
         default: break;
@@ -188,11 +221,17 @@ export function createConverter(doc, PDFLib) {
 
       // ---- path building: track the box, length and whether it is a rectangle or curved ----
       if (PATH_OPS.has(op)) {
-        if (!path) path = { idx: out.length, minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity, len: 0, last: null, xs: new Set(), ys: new Set(), curved: false };
+        if (!path) path = { idx: out.length, minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity, len: 0, last: null, xs: new Set(), ys: new Set(), curved: false, parts: [] };
         const v = nums();
         const pts = [];
         if (op === "re") pts.push([v[0], v[1]], [v[0] + v[2], v[1] + v[3]]);
         else for (let k = 0; k + 1 < v.length; k += 2) pts.push([v[k], v[k + 1]]);
+        // The outline, for knowing what text sits on (curve control points stand in for the curve).
+        if (mode === "scan" && v.length >= 2) {
+          if (op === "re") path.parts.push([[v[0], v[1]], [v[0] + v[2], v[1]], [v[0] + v[2], v[1] + v[3]], [v[0], v[1] + v[3]]]);
+          else if (op === "m" || !path.parts.length) path.parts.push(pts.slice());
+          else path.parts[path.parts.length - 1].push(...pts);
+        }
         if (op === "c" || op === "v" || op === "y") path.curved = true;
         for (const [x, y] of pts) {
           path.xs.add(Math.round(x * 100)); path.ys.add(Math.round(y * 100));
@@ -218,14 +257,24 @@ export function createConverter(doc, PDFLib) {
             suffix += ` ${st.dash} d`;
           }
         }
-        if (FILL_OPS.has(op) && st.fill.n && isColored(st.fill.rgb)) {
+        const filled = FILL_OPS.has(op);
+        const box = filled ? pageBox(st.ctm, path.minX, path.minY, path.maxX, path.maxY) : null;
+        const outline = filled && mode === "scan" ? path.parts.map(part => part.map(p => apply(st.ctm, p))) : null;
+        if (filled && !(st.fill.n && isColored(st.fill.rgb)) && mode === "scan") env.area(box, st.fill.n ? st.fill.rgb : null, false, outline);
+        if (filled && st.fill.n && isColored(st.fill.rgb)) {
           const big = Math.min(w, h) >= (path.curved ? MIN_ROUND : MIN_HATCH);
           // Small rectangles are usually legend boxes for bars: hatch them too (finer), so they
           // match their bars. Round or pointed small shapes are plot markers: solid gray.
           const rect = !path.curved && path.xs.size <= 2 && path.ys.size <= 2;
           const smallRect = !big && rect && Math.min(w, h) >= MIN_RECT;
           const style = env.styleFor(st.fill.rgb, big || smallRect ? "area" : "marker");
-          if (mode === "write" && style && (big || smallRect)) {
+          // White text on this shape (a flowchart box with a white label) would vanish into the
+          // hatching: such shapes get a solid gray instead.
+          const solid = mode === "scan" || big || smallRect ? env.area(box, st.fill.rgb, big || smallRect, outline) : null;
+          if (mode === "write" && solid !== null) {
+            prefix += `${fmt(solid)} g `;
+            suffix += ` ${fmt(env.grayFor(st.fill.rgb, "fill"))} g`;
+          } else if (mode === "write" && style && (big || smallRect)) {
             const pat = env.pattern(style, smallRect ? sc * 1.8 : sc, resources);
             prefix += `/Pattern cs /${pat} scn `;
             suffix += ` ${fmt(env.grayFor(st.fill.rgb, "fill"))} g`;
@@ -234,6 +283,11 @@ export function createConverter(doc, PDFLib) {
         // The prefix goes before the path's first instruction, since dash and color must be set before painting.
         if (mode === "write" && prefix) out.splice(path.idx, 0, enc(" " + prefix + "\n"));
         path = null;
+      }
+
+      // ---- white text: note where it starts (a little above the baseline), in page space ----
+      if (mode === "scan" && TEXT_OPS.has(op) && st.fill.n && !isColored(st.fill.rgb) && lum(st.fill.rgb) >= LIGHT_TEXT && st.render !== 3 && st.render !== 7) {
+        env.lightText(apply(st.ctm, apply(tm, [0, st.fontSize * 0.3])));
       }
 
       // ---- colored text: print it black (or gray, for notes), then put the fill gray back ----
